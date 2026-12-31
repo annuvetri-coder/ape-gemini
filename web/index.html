@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APE — Assembly of Pitch Evaluation (100 MPEs)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --border: #243047;
+      --text: #e5e9f0;
+      --muted: #8b9bb4;
+      --gold: #f5b942;
+      --aye: #22c55e;
+      --nay: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      min-height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #0e1420;
+    }
+    header h1 { margin: 0; font-size: 1rem; }
+    header span { color: var(--gold); }
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+    }
+    .chamber-pane {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-right: 1px solid var(--border);
+    }
+    .speaker-podium {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(180deg, #1b2436, #111827);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 16px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .speaker-podium strong { color: var(--gold); font-size: 0.9rem; }
+    .speaker-status { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    svg#chamber {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      background: radial-gradient(circle at 50% 55%, #182235 0%, #0b0f17 75%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .seat { cursor: pointer; transition: fill 0.3s ease; }
+    .seat.speaking {
+      stroke: #fff;
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 0 8px rgba(245, 185, 66, 0.95));
+      animation: pulse 0.8s infinite alternate;
+    }
+    @keyframes pulse { from { r: 8; } to { r: 12; } }
+    .beam { stroke-width: 3; stroke-dasharray: 8 6; animation: dash 0.6s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -14; } }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+      max-width: 720px; justify-content: center;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 5px; font-size: 0.72rem;
+      color: var(--muted); background: var(--panel); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 6px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .console-pane {
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+      height: calc(100vh - 50px);
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .score-row { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; }
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 5px; }
+    input, textarea {
+      width: 100%; background: #0b0f17; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px;
+      font-size: 0.84rem; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 68px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    button {
+      background: var(--gold); color: #0b0f17; border: none; border-radius: 8px;
+      padding: 9px 12px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    button.secondary { background: #1f293d; color: var(--text); border: 1px solid var(--border); }
+    .transcript { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+    .msg {
+      padding: 10px 12px; border-radius: 10px; font-size: 0.83rem; line-height: 1.45;
+      border-left: 3px solid var(--border); background: #0f1522;
+    }
+    .msg.speaker { border-left-color: var(--gold); }
+    .msg.question { border-left-color: var(--accent); }
+    .msg.interrupt { border-left-color: var(--nay); background: #1c1218; }
+    .msg.founder { border-left-color: var(--aye); background: #0e1b16; }
+    .msg strong { display: block; margin-bottom: 3px; font-size: 0.76rem; color: var(--gold); }
+    .vote-bar {
+      width: 100%; height: 10px; background: #1f293d; border-radius: 999px;
+      overflow: hidden; display: flex; margin-top: 6px;
+    }
+    .vote-aye { background: var(--aye); height: 100%; transition: width 0.5s ease; }
+    .vote-nay { background: var(--nay); height: 100%; transition: width 0.5s ease; }
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; }
+      .chamber-pane { border-right: none; border-bottom: 1px solid var(--border); }
+      .console-pane { height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>APE</span> — Assembly of Pitch Evaluation (100 MPEs · Speaker: Yuva)</h1>
+    <div class="badge" id="phaseBadge">Phase: Awaiting Pitch</div>
+  </header>
+
+  <section class="chamber-pane">
+    <div class="speaker-podium">
+      <strong>CHIEF SPEAKER: YUVASANKAR RAJAN P V (YUVA)</strong>
+      <div class="speaker-status" id="speakerStatus">House is in session. Present your pitch to begin examination.</div>
+    </div>
+
+    <svg id="chamber" viewBox="0 0 720 420" aria-label="2D 100-MPE parliamentary chamber">
+      <defs>
+        <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f5b942" />
+        </marker>
+        <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+        </marker>
+      </defs>
+      <!-- Speaker bench at back/top -->
+      <rect x="275" y="18" width="170" height="32" rx="8" fill="#1b2436" stroke="#f5b942" stroke-width="1.5"/>
+      <text x="360" y="38" text-anchor="middle" fill="#f5b942" font-size="11" font-weight="700">SPEAKER BENCH (YUVA)</text>
+      <!-- Animated arrow layer -->
+      <line id="questionBeam" x1="0" y1="0" x2="0" y2="0" stroke="transparent" class="beam" />
+      <!-- Seats layer -->
+      <g id="seatsLayer"></g>
+      <!-- Founder podium in dead center -->
+      <circle cx="360" cy="225" r="34" fill="#102033" stroke="#38bdf8" stroke-width="2" />
+      <text x="360" y="222" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">FOUNDER</text>
+      <text x="360" y="236" text-anchor="middle" fill="#8b9bb4" font-size="8">WELL OF HOUSE</text>
+    </svg>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="card" style="width:100%; max-width:720px; margin-top:10px;">
+      <div class="score-row">
+        <span style="color:var(--aye)">AYE: <span id="ayeCount">0</span></span>
+        <span id="verdictLabel" style="color:var(--gold)">FOUNDER SCORE: <span id="founderScore">50</span>/100</span>
+        <span style="color:var(--nay)">NAY: <span id="nayCount">0</span></span>
+      </div>
+      <div class="vote-bar">
+        <div class="vote-aye" id="ayeBar" style="width:0%"></div>
+        <div class="vote-nay" id="nayBar" style="width:0%"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="console-pane">
+    <div class="card">
+      <label>Optional Gemini API Key (leave blank for instant Demo Mode)</label>
+      <input id="apiKey" type="password" placeholder="AIza... (kept only in your browser memory)" />
+    </div>
+
+    <div class="transcript" id="transcript">
+      <div class="msg speaker">
+        <strong>[CHIEF SPEAKER — YUVA]</strong>
+        Order in the House! All 100 MPEs (Members of Pitch Evaluation) are seated around you. Step into the center well and present your pitch.
+      </div>
+    </div>
+
+    <div class="card">
+      <label id="inputLabel">Pitch / Answer to the Assembly</label>
+      <textarea id="userInput" placeholder="Describe your idea, target customers, INR pricing, hardware/software needs, and revenue model..."></textarea>
+      <div class="row">
+        <button id="submitBtn" onclick="handleSubmit()">Present Pitch</button>
+        <button class="secondary" onclick="callVoteNow()">Call 100-MPE Vote</button>
+        <button class="secondary" onclick="resetHouse()">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const BLOCS = [
+      { id: "FIN", name: "Finance", seats: 15, color: "#f59e0b" },
+      { id: "CON", name: "Consumers", seats: 15, color: "#38bdf8" },
+      { id: "INV", name: "Investors", seats: 12, color: "#a78bfa" },
+      { id: "SW",  name: "Software", seats: 12, color: "#2dd4bf" },
+      { id: "HW",  name: "Hardware", seats: 12, color: "#fb7185" },
+      { id: "SPT", name: "Sports", seats: 10, color: "#4ade80" },
+      { id: "MKT", name: "Market", seats: 10, color: "#f97316" },
+      { id: "POL", name: "Policy", seats: 8,  color: "#94a3b8" },
+      { id: "MEM", name: "Memory", seats: 6,  color: "#e879f9" }
+    ];
+
+    const DEMO_QUESTIONS = [
+      { seat: "FIN-03", type: "question", text: "State your exact Phase 1 build cost, server/BOM cost per user, and break-even target in INR." },
+      { seat: "HW-07",  type: "question", text: "What happens to battery life, offline sync, and low-end Android phones during heavy real-world use?" },
+      { seat: "CON-11", type: "interrupt", text: "Excuse me, stop right there! Why would a budget user pay instead of using a free WhatsApp workaround?" },
+      { seat: "MEM-02", type: "question", text: "Earlier startups failed on high acquisition cost. What exact structural edge keeps you from repeating that?" }
+    ];
+
+    let seats = [], qIndex = 0, phase = "intake", score = 50;
+    const cx = 360, cy = 225;
+
+    function buildChamber() {
+      const layer = document.getElementById("seatsLayer");
+      const legend = document.getElementById("legend");
+      layer.innerHTML = ""; legend.innerHTML = ""; seats = [];
+
+      BLOCS.forEach(b => {
+        const li = document.createElement("div");
+        li.className = "legend-item";
+        li.innerHTML = `<span class="dot" style="background:${b.color}"></span>${b.id} (${b.seats})`;
+        legend.appendChild(li);
+        for (let i = 1; i <= b.seats; i++) {
+          seats.push({ id: `${b.id}-${String(i).padStart(2, "0")}`, bloc: b.id, color: b.color });
+        }
+      });
+
+      const rings = [{ count: 24, r: 95 }, { count: 34, r: 132 }, { count: 42, r: 168 }];
+      let idx = 0;
+      rings.forEach(ring => {
+        for (let j = 0; j < ring.count && idx < seats.length; j++) {
+          const angle = (Math.PI * 2 * j) / ring.count - Math.PI / 2;
+          const x = cx + ring.r * Math.cos(angle);
+          const y = cy + ring.r * Math.sin(angle);
+          const s = seats[idx++];
+          s.x = x; s.y = y;
+
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", x.toFixed(1));
+          c.setAttribute("cy", y.toFixed(1));
+          c.setAttribute("r", "7");
+          c.setAttribute("fill", s.color);
+          c.setAttribute("class", "seat");
+          c.setAttribute("id", `seat-${s.id}`);
+          c.innerHTML = `<title>MPE ${s.id} (1,000 constituents)</title>`;
+          layer.appendChild(c);
+        }
+      });
+      hideBeam();
+    }
+
+    function hideBeam() {
+      const b = document.getElementById("questionBeam");
+      b.setAttribute("stroke", "transparent");
+      b.removeAttribute("marker-end");
+    }
+
+    function shootBeam(seatId, isInterrupt) {
+      document.querySelectorAll(".seat").forEach(el => el.classList.remove("speaking"));
+      const el = document.getElementById(`seat-${seatId}`);
+      const s = seats.find(item => item.id === seatId);
+      if (!el || !s) return;
+      el.classList.add("speaking");
+      const beam = document.getElementById("questionBeam");
+      beam.setAttribute("x1", s.x.toFixed(1));
+      beam.setAttribute("y1", s.y.toFixed(1));
+      beam.setAttribute("x2", cx);
+      beam.setAttribute("y2", cy);
+      beam.setAttribute("stroke", isInterrupt ? "#ef4444" : "#f5b942");
+      beam.setAttribute("marker-end", isInterrupt ? "url(#arrowRed)" : "url(#arrowGold)");
+    }
+
+    function addMsg(role, title, text) {
+      const box = document.getElementById("transcript");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.innerHTML = `<strong>${title}</strong>${text}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function adjustScore(delta) {
+      score = Math.max(0, Math.min(100, score + delta));
+      document.getElementById("founderScore").textContent = score;
+    }
+
+    async function callGemini(prompt) {
+      const key = document.getElementById("apiKey").value.trim();
+      if (!key) return null;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+    }
+
+    async function handleSubmit() {
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addMsg("founder", "[FOUNDER]", text);
+
+      if (phase === "intake") {
+        phase = "qa";
+        document.getElementById("phaseBadge").textContent = "Phase: Cross-Examination";
+        document.getElementById("submitBtn").textContent = "Answer MPE";
+        document.getElementById("inputLabel").textContent = "Your Answer (Concrete numbers earn points)";
+      } else {
+        const vague = /(later|hereafter|believe in me|will work on it|tbd)/i.test(text);
+        const hasNumbers = /\d/.test(text);
+        if (vague) adjustScore(-8);
+        else if (hasNumbers) adjustScore(+7);
+        else adjustScore(+2);
+      }
+
+      const key = document.getElementById("apiKey").value.trim();
+      if (key) {
+        const reply = await callGemini(
+          `You are Chief Speaker Yuva regulating 100 independent MPEs (FIN 15, CON 15, INV 12, SW 12, HW 12, SPT 10, MKT 10, POL 8, MEM 6). ` +
+          `Respond as ONE specific MPE asking a sharp question or interrupting: "${text}". ` +
+          `Start strictly with [SEAT-ID] like [FIN-04] or [HW-07].`
+        );
+        if (reply) {
+          const match = reply.match(/\[([A-Z]{2,3}-\d{2})\]/);
+          const isInt = /interrupt|stop right there|excuse me/i.test(reply);
+          if (match) shootBeam(match[1], isInt);
+          addMsg(isInt ? "interrupt" : "question", match ? `[MPE ${match[1]}]` : "[ASSEMBLY]", reply.replace(/^\[[A-Z]{2,3}-\d{2}\]\s*/, ""));
+          document.getElementById("speakerStatus").textContent = match ? `Floor yielded to MPE ${match[1]}.` : "Awaiting founder's answer.";
+          return;
+        }
+      }
+
+      if (qIndex < DEMO_QUESTIONS.length) {
+        const q = DEMO_QUESTIONS[qIndex++];
+        shootBeam(q.seat, q.type === "interrupt");
+        addMsg(q.type, `[MPE ${q.seat}${q.type === "interrupt" ? " — INTERRUPTION" : ""}]`, q.text);
+        document.getElementById("speakerStatus").textContent = `Floor yielded to MPE ${q.seat}.`;
+      } else {
+        callVoteNow();
+      }
+    }
+
+    function callVoteNow() {
+      phase = "voted";
+      hideBeam();
+      document.getElementById("phaseBadge").textContent = "Phase: Roll-Call Vote Complete";
+      document.querySelectorAll(".seat").forEach(el => el.classList.remove("speaking"));
+
+      let aye = 0, nay = 0;
+      const threshold = Math.max(0.25, Math.min(0.85, score / 100));
+      seats.forEach(s => {
+        const isAye = Math.random() < threshold;
+        if (isAye) aye++; else nay++;
+        const el = document.getElementById(`seat-${s.id}`);
+        if (el) el.setAttribute("fill", isAye ? "#22c55e" : "#ef4444");
+      });
+
+      const verdict = aye > nay ? "FEASIBLE" : (aye < nay ? "NOT FEASIBLE" : "50–50 TIE (SPEAKER BREAKS TIE)");
+      document.getElementById("ayeCount").textContent = aye;
+      document.getElementById("nayCount").textContent = nay;
+      document.getElementById("ayeBar").style.width = `${aye}%`;
+      document.getElementById("nayBar").style.width = `${nay}%`;
+      document.getElementById("verdictLabel").textContent = `${verdict} | SCORE: ${score}/100`;
+      document.getElementById("speakerStatus").textContent = `Division closed: ${aye} AYE – ${nay} NAY.`;
+      addMsg("speaker", "[CHIEF SPEAKER — YUVA]", `Final independent vote: <b>${aye} AYE</b> vs <b>${nay} NAY</b>. Verdict: <b>${verdict}</b>.`);
+    }
+
+    function resetHouse() {
+      qIndex = 0; phase = "intake"; score = 50;
+      document.getElementById("phaseBadge").textContent = "Phase: Awaiting Pitch";
+      document.getElementById("submitBtn").textContent = "Present Pitch";
+      document.getElementById("inputLabel").textContent = "Pitch / Answer to the Assembly";
+      document.getElementById("speakerStatus").textContent = "House is in session. Present your pitch to begin examination.";
+      document.getElementById("ayeCount").textContent = "0";
+      document.getElementById("nayCount").textContent = "0";
+      document.getElementById("ayeBar").style.width = "0%";
+      document.getElementById("nayBar").style.width = "0%";
+      document.getElementById("founderScore").textContent = "50";
+      document.getElementById("verdictLabel").innerHTML = `FOUNDER SCORE: <span id="founderScore">50</span>/100`;
+      buildChamber();
+      document.getElementById("transcript").innerHTML = `<div class="msg speaker"><strong>[CHIEF SPEAKER — YUVA]</strong>Order in the House! All 100 MPEs are seated around you. Step into the center well and present your pitch.</div>`;
+    }
+
+    buildChamber();
+  </script>
+</body>
+</html>
