@@ -38,18 +38,9 @@
       gap: 12px;
     }
 
-    header h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
-
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.3px; }
     header h1 span { color: var(--gold); }
-
-    .subtitle {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
+    .subtitle { font-size: 0.8rem; color: var(--muted); }
 
     .status-pill {
       font-size: 0.78rem;
@@ -94,55 +85,21 @@
       overflow: hidden;
     }
 
-    svg#chamber {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
+    svg#chamber { width: 100%; height: auto; display: block; }
 
-    .seat {
-      cursor: pointer;
-      transition: transform 0.15s ease, r 0.15s ease, stroke-width 0.15s ease;
-    }
-
-    .seat:hover {
-      stroke: #ffffff;
-      stroke-width: 2.2;
-    }
-
+    .seat { cursor: pointer; transition: transform 0.15s ease, r 0.15s ease, stroke-width 0.15s ease; }
+    .seat:hover { stroke: #ffffff; stroke-width: 2.2; }
     .seat.active {
       stroke: #fde047;
       stroke-width: 3;
       filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.9));
     }
 
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.76rem; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    label {
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: block;
-      margin-bottom: 4px;
-    }
+    label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
 
     input[type="password"], input[type="text"], textarea {
       width: 100%;
@@ -155,15 +112,9 @@
       font-family: inherit;
     }
 
-    textarea {
-      resize: vertical;
-      min-height: 76px;
-    }
+    textarea { resize: vertical; min-height: 76px; }
 
-    .btn-row {
-      display: flex;
-      gap: 8px;
-    }
+    .btn-row { display: flex; gap: 8px; }
 
     button {
       flex: 1;
@@ -178,17 +129,8 @@
 
     button:hover { opacity: 0.9; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .btn-primary {
-      background: var(--gold);
-      color: #0b1120;
-    }
-
-    .btn-secondary {
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid #334155;
-    }
+    .btn-primary { background: var(--gold); color: #0b1120; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
 
     .inspector {
       background: #0b1120;
@@ -198,11 +140,7 @@
       font-size: 0.82rem;
     }
 
-    .inspector h3 {
-      font-size: 0.88rem;
-      color: var(--gold);
-      margin-bottom: 3px;
-    }
+    .inspector h3 { font-size: 0.88rem; color: var(--gold); margin-bottom: 3px; }
 
     .log-box {
       background: #0b1120;
@@ -216,20 +154,8 @@
       white-space: pre-wrap;
     }
 
-    .tally {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      text-align: center;
-    }
-
-    .tally-box {
-      background: #0b1120;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 8px 4px;
-    }
-
+    .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .tally-box { background: #0b1120; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 4px; }
     .tally-box .num { font-size: 1.25rem; font-weight: 700; }
     .tally-box .lbl { font-size: 0.7rem; color: var(--muted); }
     .aye { color: var(--green); }
@@ -251,18 +177,15 @@
     <section class="chamber-card">
       <div class="chamber-wrap">
         <svg id="chamber" viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg">
-          <!-- Subtle arc guides -->
           <g id="arcGuides" fill="none" stroke="#1e293b" stroke-width="1.2"></g>
-          <!-- Active speaker beam -->
           <line id="speakerBeam" x1="450" y1="365" x2="450" y2="365" stroke="#fde047" stroke-width="2.5" stroke-dasharray="6 4" opacity="0" />
-          <!-- 100 MPE seats injected here -->
           <g id="seatsLayer"></g>
 
-          <!-- Founder's Well (center front) -->
+          <!-- Founder's Well -->
           <circle cx="450" cy="365" r="24" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
           <text x="450" y="369" text-anchor="middle" fill="#e0f2fe" font-size="10" font-weight="700">FOUNDER</text>
 
-          <!-- Chief Speaker's Chair (flat bottom center) -->
+          <!-- Chief Speaker's Chair -->
           <rect x="355" y="428" width="190" height="44" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
           <text x="450" y="447" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700">CHIEF SPEAKER</text>
           <text x="450" y="462" text-anchor="middle" fill="#e5e7eb" font-size="10">Yuvasankar Rajan P V</text>
@@ -284,6 +207,12 @@
         <textarea id="pitchInput" placeholder="e.g., SpinID: A voice-assisted table tennis coaching and tournament scoring app for Indian district academies..."></textarea>
       </div>
 
+      <div>
+        <label for="pdfUpload">Or Upload Pitch Deck (PDF)</label>
+        <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.8rem;color:#e5e7eb;" />
+        <div id="pdfStatus" style="font-size:0.72rem;color:#9ca3af;margin-top:4px;">No PDF selected</div>
+      </div>
+
       <div class="btn-row">
         <button class="btn-primary" id="submitBtn">Convene Assembly</button>
         <button class="btn-secondary" id="resetBtn">Reset</button>
@@ -302,7 +231,7 @@
 
       <div>
         <label>Chamber Proceedings &amp; Roll-Call Log</label>
-        <div class="log-box" id="logBox">Assembly ready. 100 MPEs seated across 9 specialized blocs in a 180° hemicycle. Enter a pitch and click "Convene Assembly".</div>
+        <div class="log-box" id="logBox">Assembly ready. 100 MPEs seated across 9 specialized blocs in a 180° hemicycle. Enter a pitch or upload a PDF deck and click "Convene Assembly".</div>
       </div>
     </aside>
   </main>
@@ -320,7 +249,6 @@
       { code: "SEC", name: "Security, Trust & Ethics", color: "#f97316", count: 8 }
     ];
 
-    // 4 concentric semicircular rows: 18 + 22 + 28 + 32 = 100 seats
     const ROWS = [
       { count: 18, radius: 145 },
       { count: 22, radius: 205 },
@@ -329,18 +257,16 @@
     ];
 
     const CENTER_X = 450;
-    const CENTER_Y = 390; // Pushed down so the 180° upper arc fills the chamber cleanly
+    const CENTER_Y = 390;
 
     const members = [];
     const seatElements = [];
 
     function buildMembers() {
-      let idx = 0;
       for (const bloc of BLOCS) {
         for (let i = 1; i <= bloc.count; i++) {
-          const id = `${bloc.code}-${String(i).padStart(2, "0")}`;
           members.push({
-            id,
+            id: `${bloc.code}-${String(i).padStart(2, "0")}`,
             bloc: bloc.code,
             blocName: bloc.name,
             color: bloc.color,
@@ -348,14 +274,12 @@
             x: 0,
             y: 0
           });
-          idx++;
         }
       }
     }
 
     function renderLegend() {
-      const legend = document.getElementById("legend");
-      legend.innerHTML = BLOCS.map(b =>
+      document.getElementById("legend").innerHTML = BLOCS.map(b =>
         `<span class="legend-item"><span class="dot" style="background:${b.color}"></span>${b.code} (${b.count})</span>`
       ).join("");
     }
@@ -366,18 +290,16 @@
       guides.innerHTML = "";
       layer.innerHTML = "";
 
-      // Draw faint semicircular row guide arcs
       ROWS.forEach(row => {
         const x1 = CENTER_X - row.radius;
         const y1 = CENTER_Y;
         const x2 = CENTER_X + row.radius;
         const y2 = CENTER_Y;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", `M ${x1} ${y1} A ${row.radius} ${row.radius} 0 0 1 ${x2} ${y2}`);
+        path.setAttribute("d", `M ${x1}${y1} A ${row.radius}${row.radius} 0 0 1 ${x2}${y2}`);
         guides.appendChild(path);
       });
 
-      // Place all 100 seats evenly along the 4 semicircular arcs (left PI -> top 1.5*PI -> right 2*PI)
       let memberIndex = 0;
       ROWS.forEach(row => {
         for (let i = 0; i < row.count; i++) {
@@ -402,7 +324,7 @@
           circle.addEventListener("click", () => selectSeat(m));
 
           const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-          title.textContent = `${m.id} — ${m.blocName}`;
+          title.textContent = `${m.id} —${m.blocName}`;
           circle.appendChild(title);
 
           layer.appendChild(circle);
@@ -424,116 +346,10 @@
       beam.setAttribute("opacity", "0.85");
 
       document.getElementById("inspectorBody").innerHTML =
-        `<strong>${member.id}</strong> — ${member.blocName}<br><span style="color:#9ca3af">${member.role}</span>`;
-    }
-
-    function setTally(aye, nay, pending) {
-      document.getElementById("ayeCount").textContent = aye;
-      document.getElementById("nayCount").textContent = nay;
-      document.getElementById("absCount").textContent = pending;
-    }
-
-    function log(text) {
-      document.getElementById("logBox").textContent = text;
-    }
-
-    async function callGemini(apiKey, pitch) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+        `<strong>${member.id}</strong> —${member.blocName}<br><span style="color:#9ca3af">${member.role}</span>`; }  function setTally(aye, nay, pending) { document.getElementById("ayeCount").textContent = aye; document.getElementById("nayCount").textContent = nay; document.getElementById("absCount").textContent = pending; }  function log(text) { document.getElementById("logBox").textContent = text; }  function fileToBase64(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => { const result = String(reader.result \vert{}\vert{} ""); resolve(result.split(",")[1] \vert{}\vert{} ""); }; reader.onerror = () => reject(new Error("Could not read PDF file.")); reader.readAsDataURL(file); }); }  document.getElementById("pdfUpload").addEventListener("change", (e) => { const file = e.target.files?.[0]; const status = document.getElementById("pdfStatus"); status.textContent = file ? `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)` : "No PDF selected"; });  async function callGemini(apiKey, pitch, pdfFile) { const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const prompt = `You are Chief Speaker Yuvasankar Rajan P V presiding over a 100-member Assembly of Pitch Evaluation (APE) across 9 blocs (FIN, CON, TEC, REG, MKT, OPS, INV, IMP, SEC).
-Evaluate this startup pitch concisely:
-"${pitch}"
+Evaluate the startup pitch${pdfFile ? " and the attached PDF pitch deck slides" : ""} concisely.
+${pitch ? `Founder summary: "${pitch}"` : ""}
 
 Respond in this format:
-1. Three sharp cross-examination questions (one from FIN, one from TEC, one from MKT).
-2. A realistic independent vote tally out of 100 in the exact format: VOTE: AYE=<num>, NAY=<num>
-3. One-sentence Speaker verdict.`;
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      if (!res.ok) throw new Error(`API Error ${res.status}`);
-      const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
-    }
-
-    function runDemoMode(pitch) {
-      const ayes = Math.floor(52 + Math.random() * 28);
-      const nays = 100 - ayes;
-
-      // Color seats to reflect vote
-      const shuffled = [...seatElements].sort(() => Math.random() - 0.5);
-      shuffled.forEach((s, i) => {
-        s.el.setAttribute("fill", i < ayes ? "#10b981" : "#ef4444");
-      });
-
-      setTally(ayes, nays, 0);
-      const sampleSeat = members[Math.floor(Math.random() * members.length)];
-      selectSeat(sampleSeat);
-
-      log(
-        `[DEMO MODE — No API key]\nPitch: "${pitch}"\n\n` +
-        `• [FIN-04] What is your 12-month burn rate and customer payback period in INR?\n` +
-        `• [TEC-02] What happens to latency or accuracy if the user is offline on a budget phone?\n` +
-        `• [MKT-07] How do you acquire your first 1,000 paying users without heavy ad spend?\n\n` +
-        `Final Roll Call: ${ayes} AYE | ${nays} NAY\n` +
-        `Chief Speaker Verdict: ${ayes >= 51 ? "PASSED the House for Phase 2 diligence." : "REFERRED back for unit-economics revision."}`
-      );
-      document.getElementById("statusPill").textContent = `Vote Complete • ${ayes} AYE / ${nays} NAY`;
-    }
-
-    document.getElementById("submitBtn").addEventListener("click", async () => {
-      const pitch = document.getElementById("pitchInput").value.trim();
-      const apiKey = document.getElementById("apiKey").value.trim();
-      if (!pitch) {
-        log("Please enter a startup, app, or hardware pitch first.");
-        return;
-      }
-
-      document.getElementById("statusPill").textContent = "Assembly in Session...";
-      if (!apiKey) {
-        runDemoMode(pitch);
-        return;
-      }
-
-      try {
-        document.getElementById("submitBtn").disabled = true;
-        const reply = await callGemini(apiKey, pitch);
-        const match = reply.match(/AYE=(\d+).*?NAY=(\d+)/i);
-        const ayes = match ? Math.min(100, parseInt(match[1], 10)) : 60;
-        const nays = match ? Math.max(0, 100 - ayes) : 40;
-
-        const shuffled = [...seatElements].sort(() => Math.random() - 0.5);
-        shuffled.forEach((s, i) => {
-          s.el.setAttribute("fill", i < ayes ? "#10b981" : "#ef4444");
-        });
-
-        setTally(ayes, nays, 0);
-        log(reply);
-        document.getElementById("statusPill").textContent = `Live Vote Complete • ${ayes} AYE / ${nays} NAY`;
-      } catch (err) {
-        log(`Gemini API error: ${err.message}\nFalling back to Demo Mode.`);
-        runDemoMode(pitch);
-      } finally {
-        document.getElementById("submitBtn").disabled = false;
-      }
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      seatElements.forEach(s => {
-        s.el.setAttribute("fill", s.member.color);
-        s.el.classList.remove("active");
-      });
-      document.getElementById("speakerBeam").setAttribute("opacity", "0");
-      setTally(0, 0, 100);
-      document.getElementById("statusPill").textContent = "100 Seats Seated • Ready";
-      log("Chamber reset. All 100 MPEs returned to bloc colors.");
-    });
-
-    buildMembers();
-    renderLegend();
-    renderChamber();
-  </script>
-</body>
-</html>
+1. Three sharp cross-examination questions (one from FIN, one from TEC, one from
