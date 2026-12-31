@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APE — Assembly of Pitch Evaluation (100-MPE Semicircular Chamber)</title>
+  <title>APE Phase 2 — 3D Parliamentary Chamber & Voice</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --border: #1f2937;
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
       --text: #e5e7eb;
-      --muted: #9ca3af;
+      --muted: #94a3b8;
       --gold: #f59e0b;
       --cyan: #38bdf8;
       --green: #10b981;
@@ -28,22 +28,24 @@
     }
 
     header {
-      background: #0f172a;
+      background: #0b1120;
       border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
-    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.3px; }
+    header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.3px; }
     header h1 span { color: var(--gold); }
-    .subtitle { font-size: 0.8rem; color: var(--muted); }
+    .subtitle { font-size: 0.78rem; color: var(--muted); }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
 
     .status-pill {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       padding: 4px 12px;
       border-radius: 999px;
       background: #1e293b;
@@ -55,9 +57,9 @@
       flex: 1;
       display: grid;
       grid-template-columns: 1fr 370px;
-      gap: 16px;
-      padding: 16px;
-      max-width: 1440px;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1520px;
       width: 100%;
       margin: 0 auto;
     }
@@ -70,49 +72,53 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .chamber-wrap {
+    #canvasWrap {
       position: relative;
       width: 100%;
-      background: radial-gradient(circle at 50% 82%, #172554 0%, #0b1120 72%);
-      border: 1px solid #1e293b;
-      border-radius: 12px;
+      height: 520px;
+      border-radius: 10px;
       overflow: hidden;
+      border: 1px solid #1e293b;
+      background: radial-gradient(circle at 50% 45%, #172554 0%, #070b14 80%);
     }
 
-    svg#chamber { width: 100%; height: auto; display: block; }
-
-    .seat { cursor: pointer; transition: transform 0.15s ease, r 0.15s ease, stroke-width 0.15s ease; }
-    .seat:hover { stroke: #ffffff; stroke-width: 2.2; }
-    .seat.active {
-      stroke: #fde047;
-      stroke-width: 3;
-      filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.9));
+    .overlay-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid #334155;
+      padding: 4px 9px;
+      border-radius: 6px;
+      pointer-events: none;
     }
 
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.76rem; color: var(--muted); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.74rem; color: var(--muted); }
     .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
-    label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    label { font-size: 0.76rem; color: var(--muted); display: block; margin-bottom: 4px; }
 
-    input[type="password"], input[type="text"], textarea {
+    input[type="password"], textarea {
       width: 100%;
-      background: #0b1120;
+      background: #070b14;
       border: 1px solid #334155;
       border-radius: 8px;
       padding: 8px 10px;
       color: var(--text);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-family: inherit;
     }
 
-    textarea { resize: vertical; min-height: 76px; }
+    textarea { resize: vertical; min-height: 70px; }
 
     .btn-row { display: flex; gap: 8px; }
 
@@ -121,7 +127,7 @@
       border: none;
       border-radius: 8px;
       padding: 9px 12px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.15s ease;
@@ -129,88 +135,91 @@
 
     button:hover { opacity: 0.9; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--gold); color: #0b1120; }
+    .btn-primary { background: var(--gold); color: #070b14; }
     .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-voice {
+      flex: none;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      background: #1e293b;
+      color: #fde047;
+      border: 1px solid #475569;
+    }
 
     .inspector {
-      background: #0b1120;
+      background: #070b14;
       border: 1px solid #1e293b;
       border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
+      padding: 9px 11px;
+      font-size: 0.8rem;
     }
-
-    .inspector h3 { font-size: 0.88rem; color: var(--gold); margin-bottom: 3px; }
-
-    .log-box {
-      background: #0b1120;
-      border: 1px solid #1e293b;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      line-height: 1.5;
-      max-height: 220px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-    }
+    .inspector h3 { font-size: 0.85rem; color: var(--gold); margin-bottom: 2px; }
 
     .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
-    .tally-box { background: #0b1120; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 4px; }
-    .tally-box .num { font-size: 1.25rem; font-weight: 700; }
-    .tally-box .lbl { font-size: 0.7rem; color: var(--muted); }
+    .tally-box { background: #070b14; border: 1px solid #1e293b; border-radius: 8px; padding: 7px 4px; }
+    .tally-box .num { font-size: 1.2rem; font-weight: 700; }
+    .tally-box .lbl { font-size: 0.68rem; color: var(--muted); }
     .aye { color: var(--green); }
     .nay { color: var(--red); }
     .abs { color: var(--muted); }
+
+    .log-box {
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.8rem;
+      line-height: 1.48;
+      max-height: 190px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
   </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <header>
     <div>
-      <h1><span>APE</span> — Assembly of Pitch Evaluation</h1>
-      <div class="subtitle">100-MPE Semicircular Hemicycle • Chief Speaker: Yuvasankar Rajan P V</div>
+      <h1><span>APE Phase 2</span> — 3D Parliamentary Chamber</h1>
+      <div class="subtitle">100-MPE Tiered Semicircular Hemicycle • Chief Speaker: Yuvasankar Rajan P V</div>
     </div>
-    <div class="status-pill" id="statusPill">100 Seats Seated • Ready</div>
+    <div class="header-right">
+      <button class="btn-voice" id="voiceToggleBtn">Voice: ON</button>
+      <div class="status-pill" id="statusPill">3D Chamber Ready</div>
+    </div>
   </header>
 
   <main>
-    <!-- LEFT: Semicircular Chamber -->
     <section class="chamber-card">
-      <div class="chamber-wrap">
-        <svg id="chamber" viewBox="0 0 900 500" xmlns="http://www.w3.org/2000/svg">
-          <g id="arcGuides" fill="none" stroke="#1e293b" stroke-width="1.2"></g>
-          <line id="speakerBeam" x1="450" y1="365" x2="450" y2="365" stroke="#fde047" stroke-width="2.5" stroke-dasharray="6 4" opacity="0" />
-          <g id="seatsLayer"></g>
-
-          <!-- Founder's Well -->
-          <circle cx="450" cy="365" r="24" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
-          <text x="450" y="369" text-anchor="middle" fill="#e0f2fe" font-size="10" font-weight="700">FOUNDER</text>
-
-          <!-- Chief Speaker's Chair -->
-          <rect x="355" y="428" width="190" height="44" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
-          <text x="450" y="447" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700">CHIEF SPEAKER</text>
-          <text x="450" y="462" text-anchor="middle" fill="#e5e7eb" font-size="10">Yuvasankar Rajan P V</text>
-        </svg>
+      <div id="canvasWrap">
+        <div class="overlay-hint">Drag to orbit • Scroll to zoom • Click any MPE seat to inspect & focus beam</div>
       </div>
-
       <div class="legend" id="legend"></div>
     </section>
 
-    <!-- RIGHT: Controls & Inspector -->
     <aside class="side-card">
       <div>
         <label for="apiKey">Gemini API Key (optional — leave blank for Demo Mode)</label>
-        <input type="password" id="apiKey" placeholder="AIza... (kept only in your browser tab)" />
+        <input type="password" id="apiKey" placeholder="AIza... (kept only in this browser tab)" />
       </div>
 
       <div>
         <label for="pitchInput">Startup / App / Hardware Pitch</label>
-        <textarea id="pitchInput" placeholder="e.g., SpinID: A voice-assisted table tennis coaching and tournament scoring app for Indian district academies..."></textarea>
+        <textarea id="pitchInput" placeholder="e.g., SpinID: Voice-assisted table tennis coaching and tournament scoring app..."></textarea>
       </div>
 
       <div>
         <label for="pdfUpload">Or Upload Pitch Deck (PDF)</label>
-        <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.8rem;color:#e5e7eb;" />
-        <div id="pdfStatus" style="font-size:0.72rem;color:#9ca3af;margin-top:4px;">No PDF selected</div>
+        <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.78rem;color:#e5e7eb;" />
+        <div id="pdfStatus" style="font-size:0.7rem;color:#94a3b8;margin-top:3px;">No PDF selected</div>
       </div>
 
       <div class="btn-row">
@@ -224,19 +233,22 @@
         <div class="tally-box"><div class="num abs" id="absCount">100</div><div class="lbl">PENDING</div></div>
       </div>
 
-      <div class="inspector" id="seatInspector">
+      <div class="inspector">
         <h3>Seat Inspector</h3>
-        <div id="inspectorBody">Click any of the 100 semicircular seats to inspect the Member of Pitch Evaluation (MPE).</div>
+        <div id="inspectorBody">Click any of the 100 3D semicircular pods to inspect the MPE.</div>
       </div>
 
       <div>
         <label>Chamber Proceedings &amp; Roll-Call Log</label>
-        <div class="log-box" id="logBox">Assembly ready. 100 MPEs seated across 9 specialized blocs in a 180° hemicycle. Enter a pitch or upload a PDF deck and click "Convene Assembly".</div>
+        <div class="log-box" id="logBox">3D Assembly ready. 100 MPEs seated across 9 specialized blocs in 4 elevated semicircular tiers.</div>
       </div>
     </aside>
   </main>
 
-  <script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
     const BLOCS = [
       { code: "FIN", name: "Finance & Unit Economics", color: "#f59e0b", count: 15 },
       { code: "CON", name: "Consumers & Everyday Users", color: "#38bdf8", count: 15 },
@@ -250,17 +262,15 @@
     ];
 
     const ROWS = [
-      { count: 18, radius: 145 },
-      { count: 22, radius: 205 },
-      { count: 28, radius: 265 },
-      { count: 32, radius: 325 }
+      { count: 18, radius: 6.2, y: 0.45 },
+      { count: 22, radius: 8.1, y: 1.05 },
+      { count: 28, radius: 10.0, y: 1.65 },
+      { count: 32, radius: 11.9, y: 2.25 }
     ];
 
-    const CENTER_X = 450;
-    const CENTER_Y = 390;
-
+    let voiceEnabled = true;
     const members = [];
-    const seatElements = [];
+    const seatMeshes = [];
 
     function buildMembers() {
       for (const bloc of BLOCS) {
@@ -271,8 +281,7 @@
             blocName: bloc.name,
             color: bloc.color,
             role: `${bloc.name} Representative #${i}`,
-            x: 0,
-            y: 0
+            pos: new THREE.Vector3()
           });
         }
       }
@@ -284,72 +293,336 @@
       ).join("");
     }
 
-    function renderChamber() {
-      const guides = document.getElementById("arcGuides");
-      const layer = document.getElementById("seatsLayer");
-      guides.innerHTML = "";
-      layer.innerHTML = "";
+    // --- THREE.JS 3D CHAMBER SETUP ---
+    const wrap = document.getElementById("canvasWrap");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x070b14, 0.018);
 
-      ROWS.forEach(row => {
-        const x1 = CENTER_X - row.radius;
-        const y1 = CENTER_Y;
-        const x2 = CENTER_X + row.radius;
-        const y2 = CENTER_Y;
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", `M ${x1}${y1} A ${row.radius}${row.radius} 0 0 1 ${x2}${y2}`);
-        guides.appendChild(path);
+    const camera = new THREE.PerspectiveCamera(48, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+    camera.position.set(0, 12.5, 16.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minDistance = 6;
+    controls.maxDistance = 30;
+    controls.target.set(0, 1.2, -2);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xcbd5e1, 0.65));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(6, 18, 12);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x38bdf8, 1.4, 30);
+    rimLight.position.set(0, 4, -8);
+    scene.add(rimLight);
+
+    // Chamber floor
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(16, 64),
+      new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.75, metalness: 0.2 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Tiered semicircular risers
+    ROWS.forEach((row) => {
+      const arcGeom = new THREE.RingGeometry(row.radius - 0.85, row.radius + 0.85, 48, 1, 0, Math.PI);
+      const arcMat = new THREE.MeshStandardMaterial({
+        color: 0x162032,
+        side: THREE.DoubleSide,
+        roughness: 0.7,
+        metalness: 0.25
       });
+      const ring = new THREE.Mesh(arcGeom, arcMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.rotation.z = Math.PI; // Flip to back half (-Z) facing Speaker
+      ring.position.y = row.y - 0.28;
+      scene.add(ring);
+    });
 
-      let memberIndex = 0;
-      ROWS.forEach(row => {
-        for (let i = 0; i < row.count; i++) {
-          const m = members[memberIndex++];
-          if (!m) break;
+    // Founder's Well (center front)
+    const founderPos = new THREE.Vector3(0, 0.55, 0.4);
+    const well = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.3, 0.55, 32),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0c4a6e, emissiveIntensity: 0.5 })
+    );
+    well.position.set(0, 0.275, 0.4);
+    scene.add(well);
 
-          const angle = Math.PI + (i / (row.count - 1)) * Math.PI;
-          const x = CENTER_X + row.radius * Math.cos(angle);
-          const y = CENTER_Y + row.radius * Math.sin(angle);
-          m.x = x;
-          m.y = y;
+    const wellRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.22, 0.06, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    wellRing.rotation.x = Math.PI / 2;
+    wellRing.position.set(0, 0.56, 0.4);
+    scene.add(wellRing);
 
-          const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          circle.setAttribute("cx", x.toFixed(1));
-          circle.setAttribute("cy", y.toFixed(1));
-          circle.setAttribute("r", "9.5");
-          circle.setAttribute("fill", m.color);
-          circle.setAttribute("stroke", "#0b1120");
-          circle.setAttribute("stroke-width", "1.5");
-          circle.setAttribute("class", "seat");
-          circle.setAttribute("data-id", m.id);
-          circle.addEventListener("click", () => selectSeat(m));
+    // Chief Speaker's Dais (front center facing the 100 seats)
+    const dais = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.9, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x78350f, emissiveIntensity: 0.25 })
+    );
+    dais.position.set(0, 0.45, 3.8);
+    scene.add(dais);
 
-          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-          title.textContent = `${m.id} —${m.blocName}`;
-          circle.appendChild(title);
+    const daisTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(3.9, 0.08, 1.7),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    daisTrim.position.set(0, 0.91, 3.8);
+    scene.add(daisTrim);
 
-          layer.appendChild(circle);
-          seatElements.push({ member: m, el: circle });
-        }
+    // Spotlight beam from active MPE to Founder's Well
+    const beamMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 });
+    const beamGeom = new THREE.BufferGeometry().setFromPoints([founderPos, founderPos]);
+    const beamLine = new THREE.Line(beamGeom, beamMat);
+    beamLine.visible = false;
+    scene.add(beamLine);
+
+    // Place 100 3D MPE pods on the 4 semicircular tiers (-Z half)
+    const podGeom = new THREE.CylinderGeometry(0.32, 0.38, 0.56, 18);
+    buildMembers();
+    renderLegend();
+
+    let memberIdx = 0;
+    ROWS.forEach((row) => {
+      for (let i = 0; i < row.count; i++) {
+        const m = members[memberIdx++];
+        if (!m) break;
+        // Sweep from left (PI) across back (1.5*PI) to right (2*PI)
+        const angle = Math.PI + (i / (row.count - 1)) * Math.PI;
+        const x = row.radius * Math.cos(angle);
+        const z = row.radius * Math.sin(angle); // Negative Z (behind Founder)
+        const y = row.y;
+        m.pos.set(x, y + 0.28, z);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(m.color),
+          roughness: 0.35,
+          metalness: 0.2,
+          emissive: new THREE.Color(m.color),
+          emissiveIntensity: 0.15
+        });
+
+        const mesh = new THREE.Mesh(podGeom, mat);
+        mesh.position.set(x, y, z);
+        mesh.userData = { member: m };
+        scene.add(mesh);
+        seatMeshes.push(mesh);
+      }
+    });
+
+    // Raycaster for clicking any 3D seat
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let activeMesh = null;
+
+    function selectSeat(mesh) {
+      if (activeMesh) {
+        activeMesh.scale.set(1, 1, 1);
+        activeMesh.material.emissiveIntensity = 0.15;
+      }
+      activeMesh = mesh;
+      mesh.scale.set(1.28, 1.45, 1.28);
+      mesh.material.emissiveIntensity = 0.7;
+
+      const m = mesh.userData.member;
+      beamGeom.setFromPoints([m.pos, founderPos]);
+      beamLine.visible = true;
+
+      document.getElementById("inspectorBody").innerHTML =
+        `<strong>${m.id}</strong> — ${m.blocName}<br><span style="color:#94a3b8">${m.role}</span>`;
+    }
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(seatMeshes);
+      if (hits.length > 0) {
+        selectSeat(hits[0].object);
+        const m = hits[0].object.userData.member;
+        speak(`Member ${m.id}, ${m.blocName}.`);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- VOICE OUTPUT (Web Speech API) ---
+    function speak(text) {
+      if (!voiceEnabled || typeof window.speechSynthesis !== "object") return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.02;
+      utter.pitch = 1.0;
+      window.speechSynthesis.speak(utter);
+    }
+
+    document.getElementById("voiceToggleBtn").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = `Voice: ${voiceEnabled ? "ON" : "OFF"}`;
+      if (!voiceEnabled && typeof window.speechSynthesis === "object") {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    // --- UI, PDF & GEMINI LOGIC ---
+    function setTally(aye, nay, pending) {
+      document.getElementById("ayeCount").textContent = aye;
+      document.getElementById("nayCount").textContent = nay;
+      document.getElementById("absCount").textContent = pending;
+    }
+
+    function log(text) {
+      document.getElementById("logBox").textContent = text;
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+        reader.onerror = () => reject(new Error("Could not read PDF file."));
+        reader.readAsDataURL(file);
       });
     }
 
-    function selectSeat(member) {
-      seatElements.forEach(s => s.el.classList.remove("active"));
-      const found = seatElements.find(s => s.member.id === member.id);
-      if (found) found.el.classList.add("active");
+    document.getElementById("pdfUpload").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      document.getElementById("pdfStatus").textContent = file
+        ? `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`
+        : "No PDF selected";
+    });
 
-      const beam = document.getElementById("speakerBeam");
-      beam.setAttribute("x1", member.x.toFixed(1));
-      beam.setAttribute("y1", member.y.toFixed(1));
-      beam.setAttribute("x2", "450");
-      beam.setAttribute("y2", "365");
-      beam.setAttribute("opacity", "0.85");
+    function colorVote(ayes) {
+      const shuffled = [...seatMeshes].sort(() => Math.random() - 0.5);
+      shuffled.forEach((mesh, i) => {
+        const hex = i < ayes ? 0x10b981 : 0xef4444;
+        mesh.material.color.setHex(hex);
+        mesh.material.emissive.setHex(hex);
+      });
+    }
 
-      document.getElementById("inspectorBody").innerHTML =
-        `<strong>${member.id}</strong> —${member.blocName}<br><span style="color:#9ca3af">${member.role}</span>`; }  function setTally(aye, nay, pending) { document.getElementById("ayeCount").textContent = aye; document.getElementById("nayCount").textContent = nay; document.getElementById("absCount").textContent = pending; }  function log(text) { document.getElementById("logBox").textContent = text; }  function fileToBase64(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => { const result = String(reader.result \vert{}\vert{} ""); resolve(result.split(",")[1] \vert{}\vert{} ""); }; reader.onerror = () => reject(new Error("Could not read PDF file.")); reader.readAsDataURL(file); }); }  document.getElementById("pdfUpload").addEventListener("change", (e) => { const file = e.target.files?.[0]; const status = document.getElementById("pdfStatus"); status.textContent = file ? `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)` : "No PDF selected"; });  async function callGemini(apiKey, pitch, pdfFile) { const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    async function callGemini(apiKey, pitch, pdfFile) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const prompt = `You are Chief Speaker Yuvasankar Rajan P V presiding over a 100-member Assembly of Pitch Evaluation (APE) across 9 blocs (FIN, CON, TEC, REG, MKT, OPS, INV, IMP, SEC).
 Evaluate the startup pitch${pdfFile ? " and the attached PDF pitch deck slides" : ""} concisely.
 ${pitch ? `Founder summary: "${pitch}"` : ""}
 
 Respond in this format:
-1. Three sharp cross-examination questions (one from FIN, one from TEC, one from
+1. Three sharp cross-examination questions (one from FIN, one from TEC, one from MKT).
+2. A realistic independent vote tally out of 100 in the exact format: VOTE: AYE=<num>, NAY=<num>
+3. One-sentence Speaker verdict.`;
+
+      const parts = [{ text: prompt }];
+      if (pdfFile) {
+        const base64Pdf = await fileToBase64(pdfFile);
+        parts.push({ inline_data: { mime_type: "application/pdf", data: base64Pdf } });
+      }
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts }] })
+      });
+      if (!res.ok) throw new Error(`API Error ${res.status}`);
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
+    }
+
+    function runDemoMode(pitchLabel) {
+      const ayes = Math.floor(54 + Math.random() * 26);
+      const nays = 100 - ayes;
+      colorVote(ayes);
+      setTally(ayes, nays, 0);
+
+      const randomMesh = seatMeshes[Math.floor(Math.random() * seatMeshes.length)];
+      selectSeat(randomMesh);
+
+      const text =
+        `[DEMO MODE — No API key]\nPitch: "${pitchLabel}"\n\n` +
+        `• [FIN-04] What is your 12-month burn rate and customer payback period in INR?\n` +
+        `• [TEC-02] How does latency hold up on a budget phone with weak connectivity?\n` +
+        `• [MKT-07] How do you win your first 1,000 paying users without heavy ad spend?\n\n` +
+        `Final Roll Call: ${ayes} AYE | ${nays} NAY\n` +
+        `Chief Speaker Verdict: ${ayes >= 51 ? "PASSED for Phase 2 diligence." : "REFERRED back for revision."}`;
+
+      log(text);
+      document.getElementById("statusPill").textContent = `Vote Complete • ${ayes} AYE / ${nays} NAY`;
+      speak(`The Assembly has voted ${ayes} Aye and ${nays} Nay. Verdict: ${ayes >= 51 ? "Passed for Phase 2 diligence." : "Referred back for revision."}`);
+    }
+
+    document.getElementById("submitBtn").addEventListener("click", async () => {
+      const pitch = document.getElementById("pitchInput").value.trim();
+      const pdfFile = document.getElementById("pdfUpload").files?.[0] || null;
+      const apiKey = document.getElementById("apiKey").value.trim();
+
+      if (!pitch && !pdfFile) {
+        log("Please enter a pitch summary or upload a PDF pitch deck first.");
+        return;
+      }
+
+      document.getElementById("statusPill").textContent = "Assembly in Session...";
+      if (!apiKey) {
+        runDemoMode(pdfFile ? `[PDF: ${pdfFile.name}] ${pitch}` : pitch);
+        return;
+      }
+
+      try {
+        document.getElementById("submitBtn").disabled = true;
+        const reply = await callGemini(apiKey, pitch, pdfFile);
+        const match = reply.match(/AYE=(\d+).*?NAY=(\d+)/i);
+        const ayes = match ? Math.min(100, parseInt(match[1], 10)) : 60;
+        const nays = match ? Math.max(0, 100 - ayes) : 40;
+
+        colorVote(ayes);
+        setTally(ayes, nays, 0);
+        log(reply);
+        document.getElementById("statusPill").textContent = `Live Vote Complete • ${ayes} AYE / ${nays} NAY`;
+        speak(`Live vote complete. ${ayes} Aye and ${nays} Nay.`);
+      } catch (err) {
+        log(`Gemini API error: ${err.message}\nFalling back to Demo Mode.`);
+        runDemoMode(pdfFile ? `[PDF: ${pdfFile.name}] ${pitch}` : pitch);
+      } finally {
+        document.getElementById("submitBtn").disabled = false;
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (typeof window.speechSynthesis === "object") window.speechSynthesis.cancel();
+      seatMeshes.forEach((mesh) => {
+        const c = new THREE.Color(mesh.userData.member.color);
+        mesh.material.color.copy(c);
+        mesh.material.emissive.copy(c);
+        mesh.material.emissiveIntensity = 0.15;
+        mesh.scale.set(1, 1, 1);
+      });
+      beamLine.visible = false;
+      activeMesh = null;
+      setTally(0, 0, 100);
+      document.getElementById("statusPill").textContent = "3D Chamber Ready";
+      log("3D Chamber reset. All 100 MPEs returned to bloc colors.");
+    });
+  </script>
+</body>
+</html>
