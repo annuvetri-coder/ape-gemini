@@ -149,10 +149,10 @@
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 420px;
+      grid-template-columns: 1fr 440px;
       gap: 14px;
       padding: 14px;
-      max-width: 1560px;
+      max-width: 1580px;
       width: 100%;
       margin: 0 auto;
     }
@@ -233,9 +233,53 @@
       padding: 9px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
     .panel-box.locked { opacity: 0.55; }
+
+    /* --- INDIVIDUAL Q&A CARDS --- */
+    #questionCardsWrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .q-card {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .q-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .q-text {
+      font-size: 0.77rem;
+      line-height: 1.4;
+      color: #f1f5f9;
+      flex: 1;
+    }
+    .q-tag {
+      color: var(--gold);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .q-card textarea {
+      min-height: 50px;
+      font-size: 0.79rem;
+    }
+    .q-mic-status {
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
 
     label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 2px; }
     .label-row { display: flex; align-items: center; justify-content: space-between; }
@@ -251,7 +295,7 @@
       font-size: 0.82rem;
       font-family: inherit;
     }
-    textarea { resize: vertical; min-height: 60px; }
+    textarea { resize: vertical; min-height: 58px; }
 
     .btn-row { display: flex; gap: 7px; flex-wrap: wrap; }
 
@@ -283,7 +327,7 @@
     .btn-mic {
       flex: none;
       padding: 3px 9px;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       background: #1e293b;
       color: #38bdf8;
       border: 1px solid #334155;
@@ -321,11 +365,12 @@
 
     .inspector {
       background: #070b14;
-      border: 1px solid #1e293b;
+      border: 1px solid #334155;
       border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 0.74rem;
+      padding: 8px 11px;
+      font-size: 0.75rem;
       color: #cbd5e1;
+      line-height: 1.42;
     }
     .inspector strong { color: var(--gold); }
 
@@ -342,9 +387,9 @@
       border: 1px solid #1e293b;
       border-radius: 10px;
       padding: 9px 11px;
-      font-size: 0.77rem;
+      font-size: 0.76rem;
       line-height: 1.45;
-      max-height: 165px;
+      max-height: 150px;
       overflow-y: auto;
       white-space: pre-wrap;
     }
@@ -392,7 +437,6 @@
           <input type="email" id="founderEmail" placeholder="e.g., founder@startup.com" required />
         </div>
 
-        <!-- Chamber Selection (Shown on Log In) -->
         <div class="field" id="chamberChoiceField">
           <label for="assemblyChoice">Which Assembly Do You Want to Enter? *</label>
           <select id="assemblyChoice">
@@ -443,16 +487,18 @@
         <div id="canvasWrap">
           <div class="overlay-hint" id="overlayHint">APE Hemicycle • Drag to orbit • Scroll to zoom • Click any seat</div>
         </div>
+        <div class="inspector" id="seatInspector">
+          Click any 3D seat to inspect the member's ID, name, department, and expertise.
+        </div>
         <div class="legend" id="legend"></div>
       </section>
 
       <aside class="side-card">
         <div class="founder-badge" id="founderBadge"></div>
 
-        <!-- Two-Phase Progress Bar -->
         <div class="phase-bar">
           <div class="phase-step active" id="stepP1">1. Intro &amp; Opinion</div>
-          <div class="phase-step" id="stepP2">2. Answers &amp; Debate</div>
+          <div class="phase-step" id="stepP2">2. Per-Question Answers</div>
           <div class="phase-step" id="stepVote">3. Speaker Final Vote</div>
         </div>
 
@@ -473,7 +519,7 @@
           <input type="text" id="customLocation" placeholder="Or type a specific city/region (e.g., Vellore, Chennai, Dubai)" style="margin-top:5px;" />
         </div>
 
-        <!-- PHASE 1 BOX: Introduction / Pitch -->
+        <!-- PHASE 1 BOX -->
         <div class="panel-box" id="phase1Box">
           <div class="label-row">
             <label for="pitchInput" id="inputLabel"><strong>Phase 1:</strong> Introduction / Pitch Summary</label>
@@ -483,34 +529,32 @@
           <div class="mic-status" id="micPitchStatus"></div>
           <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.72rem;color:#e5e7eb;" />
           <div class="btn-row">
-            <button class="btn-primary" id="startPhase1Btn">Start Phase 1 &amp; Get Initial Opinion</button>
+            <button class="btn-primary" id="startPhase1Btn">Start Phase 1 &amp; Generate Questions</button>
           </div>
         </div>
 
-        <!-- Extended Time / Deliberation Banner -->
         <div class="timer-banner" id="timerBanner">
           <div>
             <strong>Extended Time Granted</strong><br>
-            <span style="color:#cbd5e1;font-size:0.72rem;">Assembly preparing next round in:</span>
+            <span style="color:#cbd5e1;font-size:0.72rem;">Deliberation countdown:</span>
           </div>
           <div class="timer-countdown" id="timerCountdown">01:00</div>
         </div>
 
-        <!-- SEPARATE PHASE 2 BOX: Answer & Arguments -->
+        <!-- PHASE 2 BOX: INDIVIDUAL QUESTION -> ANSWER CARDS -->
         <div class="panel-box locked" id="phase2Box">
           <div class="label-row">
-            <label for="answerInput"><strong>Phase 2:</strong> Your Answer &amp; Arguments</label>
-            <button type="button" class="btn-mic" id="micAnswerBtn" disabled>🎤 Speak Answer</button>
+            <label><strong>Phase 2:</strong> Answer Each Question Below (Type or Voice)</label>
           </div>
-          <textarea id="answerInput" placeholder="Unlocks after Phase 1. Answer the Assembly's questions here..." disabled></textarea>
-          <div class="mic-status" id="micAnswerStatus"></div>
+          <div id="questionCardsWrap">
+            <div style="font-size:0.75rem;color:#94a3b8;padding:4px 2px;">Questions will appear here as separate answer cards after Phase 1.</div>
+          </div>
           <div class="btn-row">
-            <button class="btn-answer" id="sendAnswerBtn" disabled>Submit Answer</button>
+            <button class="btn-answer" id="sendAnswerBtn" disabled>Submit All Answers</button>
             <button class="btn-secondary" id="extendTimeBtn" disabled style="flex:0.65;">+60s Time</button>
           </div>
         </div>
 
-        <!-- SPEAKER-ONLY FINAL VOTE -->
         <div class="btn-row">
           <button class="btn-vote" id="voteBtn" disabled>Speaker: Call Final Vote (Locked)</button>
         </div>
@@ -527,13 +571,9 @@
           <div class="tally-box"><div class="num abs" id="absCount">100</div><div class="lbl">PENDING</div></div>
         </div>
 
-        <div class="inspector" id="seatInspector">
-          Click any 3D seat to inspect the member / specialist.
-        </div>
-
         <div>
           <label>Chamber Proceedings &amp; Transcript</label>
-          <div class="log-box" id="logBox">Ready. Complete Phase 1 (Introduction) and Phase 2 (Answers & Arguments) before the Chief Speaker calls the Final Vote.</div>
+          <div class="log-box" id="logBox">Ready. Complete Phase 1 (Introduction) and answer each question card in Phase 2 before the Speaker calls the Final Vote.</div>
         </div>
       </aside>
     </main>
@@ -578,7 +618,7 @@
       startupField.style.display = isSignUp ? "flex" : "none";
       founderNameField.style.display = isSignUp ? "flex" : "none";
       cofounderToggleWrap.style.display = isSignUp ? "flex" : "none";
-      chamberChoiceField.style.display = "flex"; // Always let user choose chamber
+      chamberChoiceField.style.display = "flex";
       document.getElementById("startupName").required = isSignUp;
       document.getElementById("founderName").required = isSignUp;
       cofounderFields.style.display = (isSignUp && hasCofounder.checked) ? "flex" : "none";
@@ -652,7 +692,7 @@
       document.getElementById("authScreen").style.display = "flex";
     });
 
-    // --- BLOCS (APE: 100 MPEs) & COUNCIL (AIE: 24 Westminster Specialists) ---
+    // --- BLOCS (APE: 100 MPEs) & NAMED AIE COUNCIL (24 Westminster Specialists) ---
     const BLOCS = [
       { code: "FIN", name: "Finance & Unit Economics", color: "#f59e0b", count: 15, pitch: 0.78, rate: 0.96 },
       { code: "CON", name: "Consumers & Everyday Users", color: "#38bdf8", count: 15, pitch: 1.18, rate: 1.06 },
@@ -666,30 +706,30 @@
     ];
 
     const AIE_COUNCIL = [
-      { code: "MAC", name: "Macroeconomics & Currency", color: "#f59e0b" },
-      { code: "FIN", name: "Unit Economics & Pricing", color: "#fbbf24" },
-      { code: "REG", name: "Regulatory, Tax & Compliance", color: "#c084fc" },
-      { code: "GEO", name: "Urban/Rural Infrastructure", color: "#38bdf8" },
-      { code: "CUL", name: "Culture, Language & Behavior", color: "#fb7185" },
-      { code: "DEM", name: "Demographics & Income", color: "#f472b6" },
-      { code: "MKT", name: "Go-To-Market & Distribution", color: "#fb923c" },
-      { code: "CMP", name: "Competition & Incumbents", color: "#ef4444" },
-      { code: "OPS", name: "Supply Chain & Logistics", color: "#2dd4bf" },
-      { code: "MFG", name: "Hardware & Manufacturing", color: "#14b8a6" },
-      { code: "AI",  name: "AI, Data & Automation", color: "#818cf8" },
-      { code: "SW",  name: "Software, Cloud & Mobile", color: "#6366f1" },
-      { code: "SEC", name: "Cybersecurity & Privacy", color: "#f97316" },
-      { code: "PAY", name: "Payments & FinTech", color: "#34d399" },
-      { code: "HR",  name: "Talent, Labor & Skills", color: "#a3e635" },
-      { code: "SUS", name: "Climate & Sustainability", color: "#4ade80" },
-      { code: "HLT", name: "Healthcare & Safety", color: "#22d3ee" },
-      { code: "EDU", name: "Education & Adoption", color: "#60a5fa" },
-      { code: "AGR", name: "Agri, Food & Cold Chain", color: "#84cc16" },
-      { code: "TRD", name: "Trade, Export & Policy", color: "#e879f9" },
-      { code: "BRN", name: "Brand & Local Trust", color: "#f43f5e" },
-      { code: "IP",  name: "IP & Defensibility", color: "#a78bfa" },
-      { code: "CAP", name: "Local Capital & Angels", color: "#10b981" },
-      { code: "EXT", name: "Ethics & Social Impact", color: "#94a3b8" }
+      { id: "AIE-01", member: "Dr. Arvind Krishnan", code: "MAC", dept: "Macroeconomics & Currency", bio: "Inflation, purchasing power, and regional GDP trends.", color: "#f59e0b" },
+      { id: "AIE-02", member: "CA Meenakshi Sundaram", code: "FIN", dept: "Unit Economics & Pricing", bio: "CAC/LTV, break-even math, and regional pricing tiers.", color: "#fbbf24" },
+      { id: "AIE-03", member: "Adv. Raghavendra Rao", code: "REG", dept: "Regulatory, Tax & Compliance", bio: "GST, licensing, statutory compliance, and sector rules.", color: "#c084fc" },
+      { id: "AIE-04", member: "Er. Karthik Subramanian", code: "GEO", dept: "Urban/Rural Infrastructure", bio: "Connectivity, power reliability, and last-mile access.", color: "#38bdf8" },
+      { id: "AIE-05", member: "Dr. Ananya Sharma", code: "CUL", dept: "Culture, Language & Behavior", bio: "Regional language trust, habits, and social adoption.", color: "#fb7185" },
+      { id: "AIE-06", member: "Prof. Vivek Deshmukh", code: "DEM", dept: "Demographics & Income", bio: "Age profiles, household spend, and disposable income.", color: "#f472b6" },
+      { id: "AIE-07", member: "Shreya Nair", code: "MKT", dept: "Go-To-Market & Distribution", bio: "Retail, digital channels, and first-1,000 customer playbooks.", color: "#fb923c" },
+      { id: "AIE-08", member: "Vikramaditya Joshi", code: "CMP", dept: "Competition & Incumbents", bio: "Market rivals, unorganized players, and moat strength.", color: "#ef4444" },
+      { id: "AIE-09", member: "Suresh Babu Reddy", code: "OPS", dept: "Supply Chain & Logistics", bio: "Sourcing, fulfillment, and regional delivery friction.", color: "#2dd4bf" },
+      { id: "AIE-10", member: "Dr. Rajeshwari Iyer", code: "MFG", dept: "Hardware & Manufacturing", bio: "BOM scaling, local assembly, and vendor readiness.", color: "#14b8a6" },
+      { id: "AIE-11", member: "Nikhil Verma", code: "AI", dept: "AI, Data & Automation", bio: "Data availability, latency, and practical AI ROI.", color: "#818cf8" },
+      { id: "AIE-12", member: "Priyanka Kulkarni", code: "SW", dept: "Software, Cloud & Mobile", bio: "Low-end phone performance, uptime, and app architecture.", color: "#6366f1" },
+      { id: "AIE-13", member: "Siddharth Menon", code: "SEC", dept: "Cybersecurity & Privacy", bio: "Data protection, fraud prevention, and user trust.", color: "#f97316" },
+      { id: "AIE-14", member: "Deepak Agarwal", code: "PAY", dept: "Payments & FinTech", bio: "UPI, COD, credit access, and checkout conversion.", color: "#34d399" },
+      { id: "AIE-15", member: "Kavitha Natarajan", code: "HR", dept: "Talent, Labor & Skills", bio: "Local hiring pool, wage bands, and team retention.", color: "#a3e635" },
+      { id: "AIE-16", member: "Dr. Harish Chandra", code: "SUS", dept: "Climate & Sustainability", bio: "Weather resilience, energy use, and green norms.", color: "#4ade80" },
+      { id: "AIE-17", member: "Dr. Nandini Chatterjee", code: "HLT", dept: "Healthcare & Safety", bio: "Safety protocols, clinical checks, and public health fit.", color: "#22d3ee" },
+      { id: "AIE-18", member: "Prof. Prakash Mishra", code: "EDU", dept: "Education & Adoption", bio: "Onboarding friction, user literacy, and training needs.", color: "#60a5fa" },
+      { id: "AIE-19", member: "Ramesh Gowda", code: "AGR", dept: "Agri, Food & Cold Chain", bio: "Perishability, mandi networks, and rural reach.", color: "#84cc16" },
+      { id: "AIE-20", member: "Lakshmi Narayanan", code: "TRD", dept: "Trade, Export & Policy", bio: "Duties, subsidies, and cross-border expansion.", color: "#e879f9" },
+      { id: "AIE-21", member: "Devika Patel", code: "BRN", dept: "Brand & Local Trust", bio: "Word-of-mouth, creators, and regional media fit.", color: "#f43f5e" },
+      { id: "AIE-22", member: "Adv. Manoj Tiwari", code: "IP", dept: "IP & Defensibility", bio: "Patents, trademarks, and long-term trade secrets.", color: "#a78bfa" },
+      { id: "AIE-23", member: "Ashwin Malhotra", code: "CAP", dept: "Local Capital & Angels", bio: "Regional VC/angel appetite and grant eligibility.", color: "#10b981" },
+      { id: "AIE-24", member: "Dr. Gayathri Venkat", code: "EXT", dept: "Ethics & Social Impact", bio: "Fairness, community acceptance, and long-term risk.", color: "#94a3b8" }
     ];
 
     const VOICE_PROFILES = Object.fromEntries(BLOCS.map(b => [b.code, { pitch: b.pitch, rate: b.rate }]));
@@ -730,7 +770,7 @@
     function renderLegend() {
       const legend = document.getElementById("legend");
       legend.innerHTML = assemblyMode === "idea"
-        ? `<span class="legend-item" style="color:#38bdf8;font-weight:600;">Westminster AIE Council: 24 Specialists (12 Left vs. 12 Right) • Votes Strictly Out of 24</span>`
+        ? `<span class="legend-item" style="color:#38bdf8;font-weight:600;">Westminster AIE Council: AIE-01 to AIE-12 (Left Bench) vs. AIE-13 to AIE-24 (Right Bench) • Votes /24</span>`
         : BLOCS.map(b => `<span class="legend-item"><span class="dot" style="background:${b.color}"></span>${b.code} (${b.count})</span>`).join("");
     }
 
@@ -903,7 +943,7 @@
     }
 
     let activeMesh = null;
-    function selectSeat(mesh) {
+    function selectSeat(mesh, shouldSpeak = false) {
       if (activeMesh) {
         activeMesh.scale.set(1, 1, 1);
         activeMesh.material.emissiveIntensity = 0.15;
@@ -915,11 +955,24 @@
       const idx = mesh.userData.index;
       const m = mesh.userData.member;
       const inspector = document.getElementById("seatInspector");
+
       if (assemblyMode === "idea" && idx < AIE_COUNCIL.length) {
         const sp = AIE_COUNCIL[idx];
-        inspector.innerHTML = `<strong>[${sp.code}] ${sp.name}</strong><br>AIE Westminster • ${idx < 12 ? "Left Bench" : "Right Bench"}`;
+        const benchSide = idx < 12 ? "Left Bench" : "Right Bench";
+        inspector.innerHTML =
+          `<strong>${sp.id} • ${sp.member}</strong> (${benchSide})<br>` +
+          `<span style="color:#38bdf8;">Department:</span> ${sp.dept} [${sp.code}]<br>` +
+          `<span style="color:#94a3b8;">Expertise: ${sp.bio}</span>`;
+        if (shouldSpeak) {
+          speak(`${sp.id}, ${sp.member}, specialist in ${sp.dept}.`, sp.code);
+        }
       } else {
-        inspector.innerHTML = `<strong>${m.id}</strong> — ${m.blocName}<br>${m.role}`;
+        inspector.innerHTML =
+          `<strong>${m.id}</strong> — ${m.blocName}<br>` +
+          `<span style="color:#94a3b8;">${m.role}</span>`;
+        if (shouldSpeak) {
+          speak(`${m.id}, ${m.blocName}.`, m.bloc);
+        }
       }
 
       beamGeom.setFromPoints([m.pos, founderPos]);
@@ -945,7 +998,7 @@
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(seatMeshes.filter(s => s.visible));
-      if (hits.length > 0) selectSeat(hits[0].object);
+      if (hits.length > 0) selectSeat(hits[0].object, true);
     });
 
     window.addEventListener("resize", () => {
@@ -969,7 +1022,7 @@
     }
     animate();
 
-    // --- VOICE OUTPUT & DUAL MIC INPUTS ---
+    // --- VOICE OUTPUT & REUSABLE MIC ATTACHMENT ---
     function speak(text, blocCode = null) {
       if (!voiceEnabled || typeof window.speechSynthesis !== "object") return;
       window.speechSynthesis.cancel();
@@ -987,10 +1040,7 @@
     });
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    function attachMic(btnId, inputId, statusId, idleLabel) {
-      const btn = document.getElementById(btnId);
-      const input = document.getElementById(inputId);
-      const status = document.getElementById(statusId);
+    function wireMicButton(btn, input, status, idleLabel) {
       if (!SpeechRecognition) {
         btn.disabled = true;
         btn.textContent = "Mic N/A";
@@ -1007,7 +1057,7 @@
         if (base) base += " ";
         btn.classList.add("listening");
         btn.textContent = "⏹ Stop";
-        status.textContent = "Listening...";
+        if (status) status.textContent = "Listening...";
       };
       rec.onresult = (ev) => {
         let f = "", im = "";
@@ -1018,12 +1068,12 @@
         }
         input.value = (base + f + im).trimStart();
       };
-      rec.onerror = (e) => { status.textContent = `Mic error: ${e.error}`; };
+      rec.onerror = (e) => { if (status) status.textContent = `Mic error: ${e.error}`; };
       rec.onend = () => {
         listening = false;
         btn.classList.remove("listening");
         btn.textContent = idleLabel;
-        status.textContent = "Voice captured.";
+        if (status) status.textContent = "Voice captured.";
       };
       btn.addEventListener("click", () => {
         if (listening) rec.stop();
@@ -1034,8 +1084,65 @@
       });
     }
 
-    attachMic("micPitchBtn", "pitchInput", "micPitchStatus", "🎤 Speak Pitch");
-    attachMic("micAnswerBtn", "answerInput", "micAnswerStatus", "🎤 Speak Answer");
+    wireMicButton(
+      document.getElementById("micPitchBtn"),
+      document.getElementById("pitchInput"),
+      document.getElementById("micPitchStatus"),
+      "🎤 Speak Pitch"
+    );
+
+    // --- PER-QUESTION ANSWER CARD BUILDER ---
+    let currentQuestionsList = [];
+
+    function parseQuestionsFromReply(replyText) {
+      const lines = replyText.split("\n").map(l => l.trim()).filter(Boolean);
+      const qLines = lines.filter(l => /^(\•|\-|\*|\d+[\.\)])\s+/.test(l) || l.includes("?"));
+      if (qLines.length > 0) {
+        return qLines.map(l => l.replace(/^(\•|\-|\*|\d+[\.\)])\s+/, "").trim()).slice(0, 6);
+      }
+      return [replyText.trim()];
+    }
+
+    function renderQuestionCards(questions) {
+      currentQuestionsList = questions;
+      const wrapEl = document.getElementById("questionCardsWrap");
+      wrapEl.innerHTML = "";
+
+      questions.forEach((qText, idx) => {
+        const card = document.createElement("div");
+        card.className = "q-card";
+
+        const head = document.createElement("div");
+        head.className = "q-card-head";
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "q-text";
+        textDiv.innerHTML = `<span class="q-tag">Q${idx + 1}:</span>${qText.replace(/</g, "&lt;").replace(/>/g, "&gt;")}`;
+
+        const micBtn = document.createElement("button");
+        micBtn.type = "button";
+        micBtn.className = "btn-mic";
+        micBtn.textContent = "🎤 Speak";
+
+        head.appendChild(textDiv);
+        head.appendChild(micBtn);
+
+        const textarea = document.createElement("textarea");
+        textarea.className = "q-answer-input";
+        textarea.dataset.qIndex = String(idx);
+        textarea.placeholder = `Type or speak your answer to Q${idx + 1}...`;
+
+        const status = document.createElement("div");
+        status.className = "q-mic-status";
+
+        card.appendChild(head);
+        card.appendChild(textarea);
+        card.appendChild(status);
+        wrapEl.appendChild(card);
+
+        wireMicButton(micBtn, textarea, status, "🎤 Speak");
+      });
+    }
 
     // --- TWO-PHASE STATE MACHINE ---
     let conversationHistory = [];
@@ -1048,7 +1155,6 @@
     const modeToggleBtn = document.getElementById("modeToggleBtn");
     const locationWrap = document.getElementById("locationWrap");
     const pitchInput = document.getElementById("pitchInput");
-    const answerInput = document.getElementById("answerInput");
     const startPhase1Btn = document.getElementById("startPhase1Btn");
     const sendAnswerBtn = document.getElementById("sendAnswerBtn");
     const extendTimeBtn = document.getElementById("extendTimeBtn");
@@ -1060,9 +1166,7 @@
     const timerBanner = document.getElementById("timerBanner");
     const timerCountdown = document.getElementById("timerCountdown");
 
-    function getTotalSeats() {
-      return assemblyMode === "idea" ? 24 : 100;
-    }
+    function getTotalSeats() { return assemblyMode === "idea" ? 24 : 100; }
     function getSelectedRegion() {
       const custom = document.getElementById("customLocation").value.trim();
       return custom || document.getElementById("targetLocation").value || "Global";
@@ -1073,12 +1177,9 @@
       document.getElementById("absCount").textContent = pending;
     }
     function updatePhaseBar() {
-      const p1 = document.getElementById("stepP1");
-      const p2 = document.getElementById("stepP2");
-      const pv = document.getElementById("stepVote");
-      p1.className = "phase-step " + (phase1Done ? "done" : "active");
-      p2.className = "phase-step " + (finalVoteDone || phase2Answers > 0 ? "done" : (phase1Done ? "active" : ""));
-      pv.className = "phase-step " + (finalVoteDone ? "done" : (phase1Done && phase2Answers > 0 ? "active" : ""));
+      document.getElementById("stepP1").className = "phase-step " + (phase1Done ? "done" : "active");
+      document.getElementById("stepP2").className = "phase-step " + (finalVoteDone || phase2Answers > 0 ? "done" : (phase1Done ? "active" : ""));
+      document.getElementById("stepVote").className = "phase-step " + (finalVoteDone ? "done" : (phase1Done && phase2Answers > 0 ? "active" : ""));
     }
     function appendLog(title, body) {
       logBox.textContent += (logBox.textContent ? "\n\n" : "") + `=== ${title} ===\n${body}`;
@@ -1090,10 +1191,10 @@
       modeToggleBtn.textContent = isIdea ? "Mode: AIE (Westminster 24)" : "Mode: APE (100 MPEs)";
       modeToggleBtn.style.color = isIdea ? "#38bdf8" : "#a3e635";
       document.getElementById("headerTitle").innerHTML = isIdea
-        ? `<span>AIE</span> — Westminster Idea Council (24 Seats)`
+        ? `<span>AIE</span> — Westminster Idea Council (24 Named Specialists)`
         : `<span>APE</span> — Assembly of Pitch Evaluation (100 MPEs)`;
       document.getElementById("overlayHint").textContent = isIdea
-        ? "Westminster AIE • 12 vs. 12 Benches • Votes out of 24"
+        ? "Westminster AIE • Click any seat (AIE-01 to AIE-24) for name & department"
         : "APE Hemicycle • 100 MPEs • Drag to orbit • Click any seat";
       locationWrap.style.display = isIdea ? "block" : "none";
       document.getElementById("ayeLabel").textContent = isIdea ? "APPROVE (/24)" : "AYE (/100)";
@@ -1112,6 +1213,7 @@
       timerBanner.style.display = "none";
       conversationHistory = [];
       latestQuestionsText = "";
+      currentQuestionsList = [];
       phase1Done = false;
       phase2Answers = 0;
       finalVoteDone = false;
@@ -1124,9 +1226,8 @@
       pitchInput.value = "";
       pitchInput.disabled = false;
       startPhase1Btn.disabled = false;
-      answerInput.value = "";
-      answerInput.disabled = true;
-      document.getElementById("micAnswerBtn").disabled = true;
+      document.getElementById("questionCardsWrap").innerHTML =
+        `<div style="font-size:0.75rem;color:#94a3b8;padding:4px 2px;">Questions will appear here as separate answer cards after Phase 1.</div>`;
       sendAnswerBtn.disabled = true;
       extendTimeBtn.disabled = true;
       phase2Box.classList.add("locked");
@@ -1136,10 +1237,12 @@
       emailBtn.disabled = true;
       updatePhaseBar();
 
+      document.getElementById("seatInspector").textContent =
+        "Click any 3D seat to inspect the member's ID, name, department, and expertise.";
       statusPill.textContent = `Phase 1 • Introduction (${getTotalSeats()} seats)`;
       logBox.textContent = assemblyMode === "idea"
-        ? `AIE Westminster Council seated (24 specialists, 12 vs. 12). Target region: ${getSelectedRegion()}. Complete Phase 1 and Phase 2 before the Chairperson calls the final vote out of 24.`
-        : `APE Parliament seated (100 MPEs). Complete Phase 1 and Phase 2 before the Chief Speaker calls the final vote out of 100.`;
+        ? `AIE Westminster Council seated (AIE-01 to AIE-24). Target region: ${getSelectedRegion()}.`
+        : `APE Parliament seated (100 MPEs). Complete Phase 1 and Phase 2 before the Speaker calls the final vote.`;
     }
 
     document.getElementById("resetBtn").addEventListener("click", resetSession);
@@ -1154,19 +1257,18 @@
     }
 
     function getSystemPrompt(isFinalVote = false) {
-      const total = getTotalSeats();
       if (assemblyMode === "idea") {
         const region = getSelectedRegion();
-        const list = AIE_COUNCIL.map(c => `${c.code}:${c.name}`).join(", ");
+        const list = AIE_COUNCIL.map(c => `${c.id} ${c.member} (${c.dept})`).join(", ");
         if (isFinalVote) {
-          return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}) evaluating suitability for "${region}". Weigh BOTH Phase 1 and Phase 2 arguments. Output the exact tally out of 24: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 24) plus a 2-sentence verdict.`;
+          return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}) for region "${region}". Weigh Phase 1 and all Phase 2 Q&A answers. Output the exact tally out of 24: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 24) plus a 2-sentence verdict.`;
         }
-        return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}). Calibrate every critique strictly to target region "${region}". Do NOT call the final vote yet. Give a concise initial opinion and 2-3 sharp questions for Phase 2.`;
+        return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}). Evaluate strictly for target region "${region}". Output exactly 3 numbered questions, each attributed to a real council member (e.g. "1. [AIE-03 Adv. Raghavendra Rao - Regulatory] ...?"). Do NOT call the final vote yet.`;
       }
       if (isFinalVote) {
-        return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Weigh BOTH Phase 1 and Phase 2. Output the exact tally out of 100: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 100) plus a 2-sentence verdict.`;
+        return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Weigh Phase 1 and all Phase 2 Q&A answers. Output VOTE: AYE=<num>, NAY=<num> (summing strictly to 100) plus a 2-sentence verdict.`;
       }
-      return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament across FIN, CON, TEC, REG, MKT, OPS, INV, IMP, SEC. Do NOT call the final vote yet. Give a brief initial opinion and 3 sharp cross-examination questions for Phase 2.`;
+      return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Output exactly 3 numbered cross-examination questions (FIN, TEC, MKT) with one question per line. Do NOT call the final vote yet.`;
     }
 
     async function callGemini(apiKey, isFinalVote = false) {
@@ -1184,7 +1286,7 @@
       return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response returned.";
     }
 
-    // --- PHASE 1: INTRODUCTION & INITIAL OPINION ---
+    // --- PHASE 1 ---
     startPhase1Btn.addEventListener("click", async () => {
       const text = pitchInput.value.trim();
       const pdfFile = document.getElementById("pdfUpload").files?.[0] || null;
@@ -1211,37 +1313,42 @@
         if (apiKey) {
           reply = await callGemini(apiKey, false);
         } else if (assemblyMode === "idea") {
-          reply = `[DEMO — AIE Phase 1 Opinion for ${getSelectedRegion()}]\n` +
-            `• [REG] What specific local licensing or compliance applies in ${getSelectedRegion()}?\n` +
-            `• [PAY] How will customers in ${getSelectedRegion()} pay comfortably at launch?\n` +
-            `• [CUL] Why will local users switch from current habits?`;
+          const region = getSelectedRegion();
+          reply =
+            `1. [AIE-03 Adv. Raghavendra Rao — Regulatory] What specific local licensing, GST, or compliance applies to your idea in ${region}?\n` +
+            `2. [AIE-14 Deepak Agarwal — Payments & FinTech] What entry price and payment method (e.g., UPI, subscription, COD) will customers in ${region} accept first?\n` +
+            `3. [AIE-05 Dr. Ananya Sharma — Culture & Behavior] Why will local users in ${region} switch from their current habit to your solution?`;
         } else {
-          reply = `[DEMO — APE Phase 1 Opinion]\n` +
-            `• [FIN-04] What is your 12-month burn rate and payback period in INR?\n` +
-            `• [TEC-02] How does performance hold up on low-end phones or weak networks?\n` +
-            `• [MKT-07] How do you acquire your first 1,000 paying users?`;
+          reply =
+            `1. [FIN-04 Finance] What is your 12-month burn rate and customer payback period in INR?\n` +
+            `2. [TEC-02 Tech] How does performance hold up on budget phones or weak connectivity?\n` +
+            `3. [MKT-07 Market] How do you acquire your first 1,000 paying users without heavy ad spend?`;
         }
       } catch (err) {
-        reply = `[Fallback after ${err.message}]\nPlease address unit economics, technical risks, and go-to-market in Phase 2.`;
+        reply =
+          `1. [FIN] Clarify your unit economics and pricing model.\n` +
+          `2. [REG] Verify compliance requirements for ${getSelectedRegion()}.\n` +
+          `3. [MKT] Explain how you will acquire your first 1,000 users.`;
       }
 
       latestQuestionsText = reply;
       conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-      appendLog("Phase 1 — Assembly Opinion & Questions", reply);
+      appendLog("Phase 1 — Assembly Questions", reply);
+
+      const parsed = parseQuestionsFromReply(reply);
+      renderQuestionCards(parsed);
 
       phase1Done = true;
       phase2Box.classList.remove("locked");
-      answerInput.disabled = false;
-      document.getElementById("micAnswerBtn").disabled = false;
       sendAnswerBtn.disabled = false;
       extendTimeBtn.disabled = false;
       emailBtn.disabled = false;
       updatePhaseBar();
-      statusPill.textContent = "Phase 2 • Answer in Separate Box";
+      statusPill.textContent = `Phase 2 • Answer ${parsed.length} Question Cards`;
 
       const visible = seatMeshes.filter(s => s.visible);
-      if (visible.length) selectSeat(visible[Math.floor(Math.random() * visible.length)]);
-      speak("Phase one complete. Please provide your answers in the Phase two answer box.");
+      if (visible.length) selectSeat(visible[Math.floor(Math.random() * visible.length)], false);
+      speak(`Phase one complete. ${parsed.length} questions are ready in individual answer cards below.`);
     });
 
     // --- EXTENDED TIME (+60s) ---
@@ -1256,23 +1363,32 @@
         if (rem <= 0) {
           clearInterval(countdownTimer);
           timerBanner.style.display = "none";
-          speak("Extended time is up. Please submit your Phase two response.");
+          speak("Extended time is complete. Please submit your answers.");
         }
       }, 1000);
     });
 
-    // --- PHASE 2: SEPARATE ANSWER & ARGUMENTS ---
+    // --- PHASE 2: SUBMIT ALL INDIVIDUAL QUESTION ANSWERS ---
     sendAnswerBtn.addEventListener("click", async () => {
-      const ans = answerInput.value.trim();
-      if (!ans) {
-        statusPill.textContent = "Type or speak your answer first";
+      const inputs = Array.from(document.querySelectorAll(".q-answer-input"));
+      const pairs = inputs.map((el, i) => ({
+        q: currentQuestionsList[i] || `Q${i + 1}`,
+        a: el.value.trim()
+      }));
+
+      const anyFilled = pairs.some(p => p.a.length > 0);
+      if (!anyFilled) {
+        statusPill.textContent = "Answer at least one question card";
         return;
       }
 
+      const formatted = pairs
+        .map((p, i) => `Q${i + 1}: ${p.q}\nA${i + 1}: ${p.a || "(Skipped)"}`)
+        .join("\n\n");
+
       phase2Answers += 1;
-      appendLog(`Phase 2 — Answer Round ${phase2Answers}`, ans);
-      conversationHistory.push({ role: "user", parts: [{ text: `Phase 2 Answer #${phase2Answers}:\n${ans}` }] });
-      answerInput.value = "";
+      appendLog(`Phase 2 — Answers Submitted (Round ${phase2Answers})`, formatted);
+      conversationHistory.push({ role: "user", parts: [{ text: `Phase 2 Founder Answers (Round ${phase2Answers}):\n\n${formatted}` }] });
       sendAnswerBtn.disabled = true;
 
       const apiKey = document.getElementById("apiKey").value.trim();
@@ -1281,26 +1397,25 @@
         if (apiKey) {
           reply = await callGemini(apiKey, false);
         } else {
-          reply = `[DEMO — Round ${phase2Answers} Follow-Up]\n` +
-            `Argument recorded by the floor. You may add another argument below, or the Chief Speaker may now call the Final Vote out of ${getTotalSeats()}.`;
+          reply = `[DEMO — Follow-Up Recorded]\nAll answers have been logged on the floor. You may revise or answer any follow-up below, or the Speaker may now call the Final Vote out of ${getTotalSeats()}.`;
         }
       } catch (err) {
-        reply = `[Fallback after ${err.message}]\nArgument logged. Speaker may now proceed to Final Vote.`;
+        reply = `[Fallback after ${err.message}]\nAnswers logged. Speaker may proceed to Final Vote.`;
       }
 
-      latestQuestionsText += `\n\n--- Round ${phase2Answers} Follow-Up ---\n${reply}`;
+      latestQuestionsText += `\n\n--- Round ${phase2Answers} Answers ---\n${formatted}\n\n${reply}`;
       conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-      appendLog(`Phase 2 — Assembly Follow-Up`, reply);
+      appendLog("Phase 2 — Assembly Response", reply);
 
       sendAnswerBtn.disabled = false;
       voteBtn.disabled = false;
       voteBtn.textContent = `Speaker: Call Final Vote (/${getTotalSeats()})`;
       updatePhaseBar();
       statusPill.textContent = `Both Phases Done • Speaker Can Vote`;
-      speak("Answer logged. Both phases are complete; the Speaker may now call the final vote.");
+      speak("All answers recorded. The Chief Speaker may now call the final vote.");
     });
 
-    // --- SPEAKER-ONLY FINAL VOTE (STRICTLY /24 IN AIE, /100 IN APE) ---
+    // --- SPEAKER-ONLY FINAL VOTE (/24 IN AIE, /100 IN APE) ---
     voteBtn.addEventListener("click", async () => {
       if (!phase1Done || phase2Answers === 0) return;
       const total = getTotalSeats();
@@ -1311,7 +1426,7 @@
 
       conversationHistory.push({
         role: "user",
-        parts: [{ text: `SPEAKER CALLS FINAL VOTE. Weigh Phase 1 and Phase 2. Output VOTE: AYE=<num>, NAY=<num> summing to exactly ${total}.` }]
+        parts: [{ text: `SPEAKER CALLS FINAL VOTE. Weigh Phase 1 and Phase 2 answers. Output VOTE: AYE=<num>, NAY=<num> summing strictly to ${total}.` }]
       });
 
       const apiKey = document.getElementById("apiKey").value.trim();
@@ -1324,16 +1439,15 @@
           if (m) ayes = Math.min(total, Math.max(0, parseInt(m[1], 10)));
         } else {
           ayes = assemblyMode === "idea"
-            ? Math.floor(14 + Math.random() * 9) // out of 24
-            : Math.floor(56 + Math.random() * 28); // out of 100
+            ? Math.floor(14 + Math.random() * 9)
+            : Math.floor(56 + Math.random() * 28);
           const nays = total - ayes;
-          const passThreshold = assemblyMode === "idea" ? 13 : 51;
+          const threshold = assemblyMode === "idea" ? 13 : 51;
           reply = `[DEMO FINAL VOTE — Out of ${total}]\nVOTE: AYE=${ayes}, NAY=${nays}\n` +
-            `Speaker Verdict: ${ayes >= passThreshold ? "APPROVED." : "REFERRED for revision."}`;
+            `Speaker Verdict: ${ayes >= threshold ? "APPROVED." : "REFERRED for revision."}`;
         }
       } catch (err) {
-        const nays = total - ayes;
-        reply = `[Fallback after ${err.message}]\nVOTE: AYE=${ayes}, NAY=${nays}`;
+        reply = `[Fallback after ${err.message}]\nVOTE: AYE=${ayes}, NAY=${total - ayes}`;
       }
 
       const nays = total - ayes;
@@ -1373,7 +1487,7 @@
         `AIE / APE Session Transcript\n` +
         `Startup: ${currentProfile?.startupName || "N/A"}\n` +
         `Founder: ${currentProfile?.founderName || "N/A"} (${currentProfile?.founderEmail || "N/A"})\n` +
-        `Assembly: ${assemblyMode === "idea" ? "AIE Westminster (24 Seats)" : "APE Hemicycle (100 MPEs)"}\n` +
+        `Assembly: ${assemblyMode === "idea" ? "AIE Westminster (24 Named Specialists)" : "APE Hemicycle (100 MPEs)"}\n` +
         `Date: ${dateStr}\n` +
         `Final Tally: ${document.getElementById("ayeCount").textContent} / ${total}\n` +
         `============================================================\n\n`;
