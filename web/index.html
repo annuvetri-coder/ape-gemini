@@ -523,8 +523,8 @@
 
         <div class="phase-bar">
           <div class="phase-step active" id="stepP1">1. Intro &amp; Opinion</div>
-          <div class="phase-step" id="stepP2">2. Per-Question Answers</div>
-          <div class="phase-step" id="stepVote">3. Speaker Final Vote</div>
+          <div class="phase-step" id="stepP2">2. Cross-Exam Q&amp;A</div>
+          <div class="phase-step" id="stepVote">3. Final Vote</div>
         </div>
 
         <div>
@@ -560,8 +560,8 @@
 
         <div class="timer-banner" id="timerBanner">
           <div>
-            <strong>Extended Time Granted</strong><br>
-            <span style="color:#cbd5e1;font-size:0.72rem;">Deliberation countdown:</span>
+            <strong id="timerTitle">Extended Time Granted</strong><br>
+            <span style="color:#cbd5e1;font-size:0.72rem;" id="timerSub">Deliberation countdown:</span>
           </div>
           <div class="timer-countdown" id="timerCountdown">01:00</div>
         </div>
@@ -569,7 +569,7 @@
         <!-- PHASE 2 BOX: INDIVIDUAL QUESTION -> ANSWER CARDS -->
         <div class="panel-box locked" id="phase2Box">
           <div class="label-row">
-            <label><strong>Phase 2:</strong> Answer Each Question Below</label>
+            <label id="phase2Label"><strong>Phase 2:</strong> Answer Each Question Below</label>
             <button type="button" class="btn-mic" id="replaySweepBtn" disabled>▶ Replay Sweep</button>
           </div>
           <div id="questionCardsWrap">
@@ -582,7 +582,7 @@
         </div>
 
         <div class="btn-row">
-          <button class="btn-vote" id="voteBtn" disabled>Speaker: Call Final Vote (Locked)</button>
+          <button class="btn-vote" id="voteBtn" disabled>Call Final Vote (Auto after Debate)</button>
         </div>
 
         <!-- AIE -> APE PROMOTION BUTTON -->
@@ -604,17 +604,17 @@
 
         <div>
           <label>Chamber Proceedings &amp; Transcript</label>
-          <div class="log-box" id="logBox">Ready. Complete Phase 1 (Introduction) and answer each question card in Phase 2 before the Speaker calls the Final Vote.</div>
+          <div class="log-box" id="logBox">Ready. Complete Phase 1 and cross-examination rounds in Phase 2. Final vote runs automatically once arguments conclude.</div>
         </div>
 
-        <!-- SAVED SESSIONS HISTORY -->
+        <!-- SAVED SESSIONS HISTORY (SCOPED BY FOUNDER EMAIL) -->
         <div class="panel-box">
           <div class="label-row">
-            <label><strong>Saved Sessions History</strong></label>
+            <label><strong>Your Saved Sessions</strong></label>
             <span style="font-size:0.66rem;color:#94a3b8;" id="historyCount">0 saved</span>
           </div>
           <div class="history-list" id="historyList">
-            <div style="font-size:0.72rem;color:#94a3b8;">Completed votes are automatically saved here.</div>
+            <div style="font-size:0.72rem;color:#94a3b8;">Completed votes for your email are saved privately in this browser.</div>
           </div>
         </div>
       </aside>
@@ -625,9 +625,20 @@
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
+    // --- SECURITY HELPER: ESCAPE HTML TO PREVENT XSS ---
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     // --- STORAGE KEYS ---
     const STORAGE_KEY = "ape_founder_profiles_v1";
     const HISTORY_KEY = "ape_saved_sessions_v1";
+    const MAX_DEBATE_ROUNDS = 2; // Round 1 initial Qs + Round 2 cross-examination -> auto vote
 
     // --- AUTH & PROFILE ---
     let authMode = "login";
@@ -684,9 +695,9 @@
       document.getElementById("headerSubtitle").textContent =
         `Startup: ${profile.startupName} • Headed by Yuvasankar Rajan P V`;
 
-      let badge = `<strong>${profile.startupName}</strong><br>Founder: ${profile.founderName} (${profile.founderEmail})`;
+      let badge = `<strong>${escapeHtml(profile.startupName)}</strong><br>Founder: ${escapeHtml(profile.founderName)} (${escapeHtml(profile.founderEmail)})`;
       if (profile.cofounderName || profile.cofounderEmail) {
-        badge += `<br>Co-founder: ${profile.cofounderName || "—"} (${profile.cofounderEmail || "—"})`;
+        badge += `<br>Co-founder: ${escapeHtml(profile.cofounderName || "—")} (${escapeHtml(profile.cofounderEmail || "—")})`;
       }
       document.getElementById("founderBadge").innerHTML = badge;
       renderHistory();
@@ -1006,16 +1017,16 @@
         const sp = AIE_COUNCIL[idx];
         const benchSide = idx < 12 ? "Left Bench" : "Right Bench";
         inspector.innerHTML =
-          `<strong>${sp.id} • ${sp.member}</strong> (${benchSide})<br>` +
-          `<span style="color:#38bdf8;">Department:</span> ${sp.dept} [${sp.code}]<br>` +
-          `<span style="color:#94a3b8;">Expertise: ${sp.bio}</span>`;
+          `<strong>${escapeHtml(sp.id)} • ${escapeHtml(sp.member)}</strong> (${benchSide})<br>` +
+          `<span style="color:#38bdf8;">Department:</span> ${escapeHtml(sp.dept)} [${escapeHtml(sp.code)}]<br>` +
+          `<span style="color:#94a3b8;">Expertise: ${escapeHtml(sp.bio)}</span>`;
         if (shouldSpeak) {
           speak(`${sp.id}, ${sp.member}, specialist in ${sp.dept}.`, sp.code);
         }
       } else {
         inspector.innerHTML =
-          `<strong>${m.id}</strong> — ${m.blocName}<br>` +
-          `<span style="color:#94a3b8;">${m.role}</span>`;
+          `<strong>${escapeHtml(m.id)}</strong> — ${escapeHtml(m.blocName)}<br>` +
+          `<span style="color:#94a3b8;">${escapeHtml(m.role)}</span>`;
         if (shouldSpeak) {
           speak(`${m.id}, ${m.blocName}.`, m.bloc);
         }
@@ -1071,7 +1082,7 @@
     // --- VOICE OUTPUT & AUTOMATED ROLL-CALL SWEEP ---
     function speak(text, blocCode = null, onEnd = null) {
       if (!voiceEnabled || typeof window.speechSynthesis !== "object") {
-        if (onEnd) setTimeout(onEnd, 1800);
+        if (onEnd) setTimeout(onEnd, 1400);
         return;
       }
       window.speechSynthesis.cancel();
@@ -1115,7 +1126,7 @@
       return visible[fallbackIdx % Math.max(1, visible.length)] || null;
     }
 
-    function runRollCallSweep(questions) {
+    function runRollCallSweep(questions, roundLabel = "Round") {
       stopRollCallSweep();
       const myToken = sweepToken;
       const cards = Array.from(document.querySelectorAll(".q-card"));
@@ -1126,7 +1137,7 @@
         document.querySelectorAll(".q-card.sweeping").forEach(el => el.classList.remove("sweeping"));
         if (step >= questions.length) {
           flyCameraToOverview();
-          statusPill.textContent = `Phase 2 • Answer ${questions.length} Question Cards`;
+          statusPill.textContent = `Phase 2 (${roundLabel}) • Answer ${questions.length} Cards`;
           return;
         }
         const q = questions[step];
@@ -1140,18 +1151,18 @@
         if (mesh) selectSeat(mesh, false);
 
         const cleanSpoken = q.replace(/\[[^\]]*\]/g, "").trim();
-        statusPill.textContent = `Roll-Call Sweep • Question ${step + 1}/${questions.length}`;
+        statusPill.textContent = `${roundLabel} Sweep • Q${step + 1}/${questions.length}`;
         step += 1;
 
         speak(`Question ${step}. ${cleanSpoken}`, blocCode, () => {
-          setTimeout(next, 550);
+          setTimeout(next, 450);
         });
       }
       next();
     }
 
     document.getElementById("replaySweepBtn").addEventListener("click", () => {
-      if (currentQuestionsList.length > 0) runRollCallSweep(currentQuestionsList);
+      if (currentQuestionsList.length > 0) runRollCallSweep(currentQuestionsList, `Round ${debateRound}`);
     });
 
     // --- MIC INPUT HELPER ---
@@ -1212,15 +1223,16 @@
     let currentQuestionsList = [];
 
     function parseQuestionsFromReply(replyText) {
-      const lines = replyText.split("\n").map(l => l.trim()).filter(Boolean);
+      const cleaned = replyText.replace(/\[DEBATE_COMPLETE\]/gi, "").trim();
+      const lines = cleaned.split("\n").map(l => l.trim()).filter(Boolean);
       const qLines = lines.filter(l => /^(\•|\-|\*|\d+[\.\)])\s+/.test(l) || l.includes("?"));
       if (qLines.length > 0) {
         return qLines.map(l => l.replace(/^(\•|\-|\*|\d+[\.\)])\s+/, "").trim()).slice(0, 6);
       }
-      return [replyText.trim()];
+      return cleaned ? [cleaned] : [];
     }
 
-    function renderQuestionCards(questions) {
+    function renderQuestionCards(questions, tagPrefix = "Q") {
       currentQuestionsList = questions;
       const wrapEl = document.getElementById("questionCardsWrap");
       wrapEl.innerHTML = "";
@@ -1234,7 +1246,7 @@
 
         const textDiv = document.createElement("div");
         textDiv.className = "q-text";
-        textDiv.innerHTML = `<span class="q-tag">Q${idx + 1}:</span>${qText.replace(/</g, "&lt;").replace(/>/g, "&gt;")}`;
+        textDiv.innerHTML = `<span class="q-tag">${escapeHtml(tagPrefix)}${idx + 1}:</span>${escapeHtml(qText)}`;
 
         const micBtn = document.createElement("button");
         micBtn.type = "button";
@@ -1247,7 +1259,7 @@
         const textarea = document.createElement("textarea");
         textarea.className = "q-answer-input";
         textarea.dataset.qIndex = String(idx);
-        textarea.placeholder = `Type or speak your answer to Q${idx + 1}...`;
+        textarea.placeholder = `Type or speak your answer to ${tagPrefix}${idx + 1}...`;
 
         const status = document.createElement("div");
         status.className = "q-mic-status";
@@ -1261,7 +1273,7 @@
       });
     }
 
-    // --- SAVED SESSIONS HISTORY (localStorage) ---
+    // --- SAVED SESSIONS HISTORY (SCOPED BY FOUNDER EMAIL) ---
     function loadHistory() {
       try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); }
       catch { return []; }
@@ -1269,7 +1281,7 @@
     function saveSessionToHistory(entry) {
       const all = loadHistory();
       all.unshift(entry);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(all.slice(0, 25)));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(all.slice(0, 40)));
       renderHistory();
     }
     function downloadTextFile(filename, content) {
@@ -1285,20 +1297,21 @@
     }
 
     function renderHistory() {
-      const all = loadHistory();
+      const myEmail = (currentProfile?.founderEmail || "").toLowerCase();
+      const all = loadHistory().filter(item => (item.ownerEmail || "").toLowerCase() === myEmail);
       const listEl = document.getElementById("historyList");
       document.getElementById("historyCount").textContent = `${all.length} saved`;
       if (all.length === 0) {
-        listEl.innerHTML = `<div style="font-size:0.72rem;color:#94a3b8;">Completed votes are automatically saved here.</div>`;
+        listEl.innerHTML = `<div style="font-size:0.72rem;color:#94a3b8;">Completed votes for your email are saved privately in this browser.</div>`;
         return;
       }
       listEl.innerHTML = "";
-      all.forEach((item, idx) => {
+      all.forEach((item) => {
         const row = document.createElement("div");
         row.className = "history-item";
         const meta = document.createElement("div");
         meta.className = "history-meta";
-        meta.innerHTML = `<strong>${item.startup} — ${item.mode.toUpperCase()} (${item.ayes}/${item.total})</strong><span>${item.date} • ${item.region}</span>`;
+        meta.innerHTML = `<strong>${escapeHtml(item.startup)} — ${escapeHtml(item.mode.toUpperCase())} (${item.ayes}/${item.total})</strong><span>${escapeHtml(item.date)} • ${escapeHtml(item.region)}</span>`;
 
         const actions = document.createElement("div");
         actions.className = "history-actions";
@@ -1316,8 +1329,7 @@
         del.textContent = "✕";
         del.title = "Delete saved session";
         del.addEventListener("click", () => {
-          const updated = loadHistory();
-          updated.splice(idx, 1);
+          const updated = loadHistory().filter(h => h.id !== item.id);
           localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
           renderHistory();
         });
@@ -1330,12 +1342,13 @@
       });
     }
 
-    // --- TWO-PHASE STATE MACHINE ---
+    // --- TWO-PHASE + MULTI-ROUND CROSS-EXAMINATION STATE ---
     let conversationHistory = [];
     let latestQuestionsText = "";
     let lastIdeaSummary = "";
     let lastRegion = "India (National)";
     let phase1Done = false;
+    let debateRound = 0;
     let phase2Answers = 0;
     let finalVoteDone = false;
     let countdownTimer = null;
@@ -1352,9 +1365,12 @@
     const promoteBtn = document.getElementById("promoteBtn");
     const emailBtn = document.getElementById("emailBtn");
     const phase2Box = document.getElementById("phase2Box");
+    const phase2Label = document.getElementById("phase2Label");
     const statusPill = document.getElementById("statusPill");
     const logBox = document.getElementById("logBox");
     const timerBanner = document.getElementById("timerBanner");
+    const timerTitle = document.getElementById("timerTitle");
+    const timerSub = document.getElementById("timerSub");
     const timerCountdown = document.getElementById("timerCountdown");
 
     function getTotalSeats() { return assemblyMode === "idea" ? 24 : 100; }
@@ -1369,7 +1385,7 @@
     }
     function updatePhaseBar() {
       document.getElementById("stepP1").className = "phase-step " + (phase1Done ? "done" : "active");
-      document.getElementById("stepP2").className = "phase-step " + (finalVoteDone || phase2Answers > 0 ? "done" : (phase1Done ? "active" : ""));
+      document.getElementById("stepP2").className = "phase-step " + (finalVoteDone ? "done" : (phase1Done ? "active" : ""));
       document.getElementById("stepVote").className = "phase-step " + (finalVoteDone ? "done" : (phase1Done && phase2Answers > 0 ? "active" : ""));
     }
     function appendLog(title, body) {
@@ -1423,6 +1439,7 @@
       latestQuestionsText = "";
       currentQuestionsList = [];
       phase1Done = false;
+      debateRound = 0;
       phase2Answers = 0;
       finalVoteDone = false;
 
@@ -1434,15 +1451,17 @@
       pitchInput.value = "";
       pitchInput.disabled = false;
       startPhase1Btn.disabled = false;
+      phase2Label.innerHTML = `<strong>Phase 2:</strong> Answer Each Question Below`;
       document.getElementById("questionCardsWrap").innerHTML =
         `<div style="font-size:0.75rem;color:#94a3b8;padding:4px 2px;">Questions will appear here as separate answer cards after Phase 1.</div>`;
       sendAnswerBtn.disabled = true;
+      sendAnswerBtn.textContent = "Submit All Answers";
       extendTimeBtn.disabled = true;
       replaySweepBtn.disabled = true;
       phase2Box.classList.add("locked");
 
       voteBtn.disabled = true;
-      voteBtn.textContent = "Speaker: Call Final Vote (Locked)";
+      voteBtn.textContent = "Call Final Vote (Auto after Debate)";
       emailBtn.disabled = true;
       updatePhaseBar();
 
@@ -1451,7 +1470,7 @@
       statusPill.textContent = `Phase 1 • Introduction (${getTotalSeats()} seats)`;
       logBox.textContent = assemblyMode === "idea"
         ? `AIE Westminster Council seated (AIE-01 to AIE-24). Target region: ${getSelectedRegion()}.`
-        : `APE Parliament seated (100 MPEs). Complete Phase 1 and Phase 2 before the Speaker calls the final vote.`;
+        : `APE Parliament seated (100 MPEs). Complete Phase 1 and cross-examination rounds before the vote.`;
     }
 
     document.getElementById("resetBtn").addEventListener("click", resetSession);
@@ -1465,28 +1484,34 @@
       });
     }
 
-    function getSystemPrompt(isFinalVote = false) {
+    function getSystemPrompt(isFinalVote = false, isCrossExam = false) {
       if (assemblyMode === "idea") {
         const region = getSelectedRegion();
         const list = AIE_COUNCIL.map(c => `${c.id} ${c.member} (${c.dept})`).join(", ");
         if (isFinalVote) {
-          return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}) for region "${region}". Weigh Phase 1 and all Phase 2 Q&A answers. Output the exact tally out of 24: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 24) plus a 2-sentence verdict.`;
+          return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}) for region "${region}". Weigh Phase 1 and ALL Phase 2 cross-examination Q&A rounds. Output the exact tally out of 24: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 24) plus a 2-sentence verdict.`;
+        }
+        if (isCrossExam) {
+          return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}) for "${region}". The founder just answered your questions. Now conduct sharp cross-examination: challenge weak assumptions, pricing, or local execution with 2-3 numbered follow-up questions attributed to members (e.g., "1. [AIE-02 CA Meenakshi Sundaram] ...?"). If the founder has answered satisfactorily and debate should end, include [DEBATE_COMPLETE] at the very end.`;
         }
         return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}). Evaluate strictly for target region "${region}". Output exactly 3 numbered questions, each attributed to a real council member (e.g. "1. [AIE-03 Adv. Raghavendra Rao - Regulatory] ...?"). Do NOT call the final vote yet.`;
       }
       if (isFinalVote) {
-        return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Weigh Phase 1 and all Phase 2 Q&A answers. Output VOTE: AYE=<num>, NAY=<num> (summing strictly to 100) plus a 2-sentence verdict.`;
+        return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Weigh Phase 1 and ALL Phase 2 cross-examination Q&A rounds. Output VOTE: AYE=<num>, NAY=<num> (summing strictly to 100) plus a 2-sentence verdict.`;
+      }
+      if (isCrossExam) {
+        return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Challenge the founder's answers with 2-3 numbered cross-examination questions citing blocs (FIN, TEC, MKT, REG, OPS). If the debate is ready to conclude, add [DEBATE_COMPLETE] at the very end.`;
       }
       return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Output exactly 3 numbered cross-examination questions (FIN, TEC, MKT) with one question per line. Do NOT call the final vote yet.`;
     }
 
-    async function callGemini(apiKey, isFinalVote = false) {
+    async function callGemini(apiKey, isFinalVote = false, isCrossExam = false) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: getSystemPrompt(isFinalVote) }] },
+          system_instruction: { parts: [{ text: getSystemPrompt(isFinalVote, isCrossExam) }] },
           contents: conversationHistory
         })
       });
@@ -1525,7 +1550,7 @@
       let reply = "";
       try {
         if (apiKey) {
-          reply = await callGemini(apiKey, false);
+          reply = await callGemini(apiKey, false, false);
         } else if (assemblyMode === "idea") {
           const region = getSelectedRegion();
           reply =
@@ -1545,28 +1570,31 @@
           `3. [MKT] Explain how you will acquire your first 1,000 users.`;
       }
 
+      debateRound = 1;
       latestQuestionsText = reply;
       conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-      appendLog("Phase 1 — Assembly Questions", reply);
+      appendLog("Phase 1 — Assembly Questions (Round 1)", reply);
 
       const parsed = parseQuestionsFromReply(reply);
-      renderQuestionCards(parsed);
+      renderQuestionCards(parsed, "Q");
 
       phase1Done = true;
       phase2Box.classList.remove("locked");
+      phase2Label.innerHTML = `<strong>Phase 2 (Round 1):</strong> Answer Each Question Below`;
       sendAnswerBtn.disabled = false;
       extendTimeBtn.disabled = false;
       replaySweepBtn.disabled = false;
       emailBtn.disabled = false;
       updatePhaseBar();
 
-      // Trigger automated 3D camera roll-call sweep
-      runRollCallSweep(parsed);
+      runRollCallSweep(parsed, "Round 1");
     });
 
     // --- EXTENDED TIME (+60s) ---
     extendTimeBtn.addEventListener("click", () => {
       if (countdownTimer) clearInterval(countdownTimer);
+      timerTitle.textContent = "Extended Time Granted";
+      timerSub.textContent = "Deliberation countdown:";
       timerBanner.style.display = "flex";
       let rem = 60;
       timerCountdown.textContent = "01:00";
@@ -1581,66 +1609,23 @@
       }, 1000);
     });
 
-    // --- PHASE 2: SUBMIT ALL ANSWERS ---
-    sendAnswerBtn.addEventListener("click", async () => {
+    // --- EXECUTE FINAL VOTE (AUTO OR MANUAL OVERRIDE) ---
+    async function executeFinalVote() {
+      if (finalVoteDone || !phase1Done || phase2Answers === 0) return;
       stopRollCallSweep();
-      const inputs = Array.from(document.querySelectorAll(".q-answer-input"));
-      const pairs = inputs.map((el, i) => ({
-        q: currentQuestionsList[i] || `Q${i + 1}`,
-        a: el.value.trim()
-      }));
+      if (countdownTimer) clearInterval(countdownTimer);
+      timerBanner.style.display = "none";
 
-      if (!pairs.some(p => p.a.length > 0)) {
-        statusPill.textContent = "Answer at least one question card";
-        return;
-      }
-
-      const formatted = pairs
-        .map((p, i) => `Q${i + 1}: ${p.q}\nA${i + 1}: ${p.a || "(Skipped)"}`)
-        .join("\n\n");
-
-      phase2Answers += 1;
-      appendLog(`Phase 2 — Answers Submitted (Round ${phase2Answers})`, formatted);
-      conversationHistory.push({ role: "user", parts: [{ text: `Phase 2 Founder Answers (Round ${phase2Answers}):\n\n${formatted}` }] });
-      sendAnswerBtn.disabled = true;
-
-      const apiKey = document.getElementById("apiKey").value.trim();
-      let reply = "";
-      try {
-        if (apiKey) {
-          reply = await callGemini(apiKey, false);
-        } else {
-          reply = `[DEMO — Follow-Up Recorded]\nAll answers have been logged on the floor. You may revise answers or the Speaker may now call the Final Vote out of ${getTotalSeats()}.`;
-        }
-      } catch (err) {
-        reply = `[Fallback after ${err.message}]\nAnswers logged. Speaker may proceed to Final Vote.`;
-      }
-
-      latestQuestionsText += `\n\n--- Round ${phase2Answers} Answers ---\n${formatted}\n\n${reply}`;
-      conversationHistory.push({ role: "model", parts: [{ text: reply }] });
-      appendLog("Phase 2 — Assembly Response", reply);
-
-      sendAnswerBtn.disabled = false;
-      voteBtn.disabled = false;
-      voteBtn.textContent = `Speaker: Call Final Vote (/${getTotalSeats()})`;
-      updatePhaseBar();
-      statusPill.textContent = `Both Phases Done • Speaker Can Vote`;
-      speak("All answers recorded. The Chief Speaker may now call the final vote.");
-    });
-
-    // --- SPEAKER-ONLY FINAL VOTE (/24 IN AIE, /100 IN APE) ---
-    voteBtn.addEventListener("click", async () => {
-      if (!phase1Done || phase2Answers === 0) return;
-      stopRollCallSweep();
       const total = getTotalSeats();
       voteBtn.disabled = true;
       sendAnswerBtn.disabled = true;
       extendTimeBtn.disabled = true;
+      replaySweepBtn.disabled = true;
       statusPill.textContent = `Calling Final Vote (/${total})...`;
 
       conversationHistory.push({
         role: "user",
-        parts: [{ text: `SPEAKER CALLS FINAL VOTE. Weigh Phase 1 and Phase 2 answers. Output VOTE: AYE=<num>, NAY=<num> summing strictly to ${total}.` }]
+        parts: [{ text: `ARGUMENTS CONCLUDED — FINAL VOTE. Weigh Phase 1 and all Phase 2 cross-examination answers. Output VOTE: AYE=<num>, NAY=<num> summing strictly to ${total}.` }]
       });
 
       const apiKey = document.getElementById("apiKey").value.trim();
@@ -1648,7 +1633,7 @@
       let reply = "";
       try {
         if (apiKey) {
-          reply = await callGemini(apiKey, true);
+          reply = await callGemini(apiKey, true, false);
           const m = reply.match(/AYE=(\d+).*?NAY=(\d+)/i);
           if (m) ayes = Math.min(total, Math.max(0, parseInt(m[1], 10)));
         } else {
@@ -1680,13 +1665,11 @@
       appendLog(`FINAL ROLL CALL VOTE (/${total})`, reply);
       statusPill.textContent = `Final Vote • ${ayes}/${total} Approved`;
 
-      // Show Promote to APE button if AIE idea passed
       const threshold = assemblyMode === "idea" ? 13 : 51;
       if (assemblyMode === "idea" && ayes >= threshold) {
         promoteWrap.style.display = "flex";
       }
 
-      // Save to localStorage history
       const dateStr = new Date().toISOString().slice(0, 10);
       const header =
         `AIE / APE Session Transcript\n` +
@@ -1698,6 +1681,8 @@
         `Final Tally: ${ayes} / ${total}\n` +
         `============================================================\n\n`;
       saveSessionToHistory({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        ownerEmail: (currentProfile?.founderEmail || "").toLowerCase(),
         startup: currentProfile?.startupName || "Session",
         mode: assemblyMode,
         ayes,
@@ -1708,7 +1693,100 @@
       });
 
       speak(`Final vote complete. ${ayes} approve and ${nays} revise out of ${total}.`);
+    }
+
+    voteBtn.addEventListener("click", executeFinalVote);
+
+    // --- PHASE 2: SUBMIT ANSWERS -> CROSS-QUESTION -> AUTO-VOTE ---
+    sendAnswerBtn.addEventListener("click", async () => {
+      stopRollCallSweep();
+      const inputs = Array.from(document.querySelectorAll(".q-answer-input"));
+      const pairs = inputs.map((el, i) => ({
+        q: currentQuestionsList[i] || `Q${i + 1}`,
+        a: el.value.trim()
+      }));
+
+      if (!pairs.some(p => p.a.length > 0)) {
+        statusPill.textContent = "Answer at least one question card";
+        return;
+      }
+
+      const formatted = pairs
+        .map((p, i) => `Q${i + 1}: ${p.q}\nA${i + 1}: ${p.a || "(Skipped)"}`)
+        .join("\n\n");
+
+      phase2Answers += 1;
+      appendLog(`Phase 2 — Founder Answers (Round ${debateRound})`, formatted);
+      conversationHistory.push({ role: "user", parts: [{ text: `Phase 2 Founder Answers (Round ${debateRound}):\n\n${formatted}` }] });
+      sendAnswerBtn.disabled = true;
+      voteBtn.disabled = false;
+      voteBtn.textContent = `Override: Call Final Vote (/${getTotalSeats()})`;
+
+      // If we've completed the max rounds of cross-examination, auto-proceed to Final Vote
+      if (debateRound >= MAX_DEBATE_ROUNDS) {
+        triggerAutoVoteCountdown();
+        return;
+      }
+
+      const apiKey = document.getElementById("apiKey").value.trim();
+      let reply = "";
+      try {
+        if (apiKey) {
+          reply = await callGemini(apiKey, false, true);
+        } else if (assemblyMode === "idea") {
+          reply =
+            `1. [AIE-02 CA Meenakshi Sundaram — Unit Economics] Challenging your pricing answer: if customer acquisition doubles in ${getSelectedRegion()}, does your margin stay positive?\n` +
+            `2. [AIE-08 Vikramaditya Joshi — Competition] An existing local player already has trust here—what stops them from copying your exact feature within 60 days?`;
+        } else {
+          reply =
+            `1. [INV-03 Investors] If your customer payback period slips by 4 months, how much extra runway do you need before Series A?\n` +
+            `2. [OPS-05 Operations] Which single vendor or platform dependency could halt your rollout overnight?`;
+        }
+      } catch (err) {
+        reply = `1. [FIN] Can you defend your unit economics if customer churn hits 10%?\n[DEBATE_COMPLETE]`;
+      }
+
+      const aiClosedDebate = /\[DEBATE_COMPLETE\]/i.test(reply);
+      const cleanReply = reply.replace(/\[DEBATE_COMPLETE\]/gi, "").trim();
+
+      latestQuestionsText += `\n\n--- Round ${debateRound} Answers ---\n${formatted}\n\n${cleanReply}`;
+      conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+      appendLog(`Cross-Examination Follow-Up (Round ${debateRound + 1})`, cleanReply);
+
+      if (aiClosedDebate) {
+        triggerAutoVoteCountdown();
+        return;
+      }
+
+      // Advance to Cross-Examination Round with fresh answer cards!
+      debateRound += 1;
+      const followUps = parseQuestionsFromReply(cleanReply);
+      renderQuestionCards(followUps, "XQ");
+      phase2Label.innerHTML = `<strong>Cross-Examination (Round ${debateRound}):</strong> Defend Your Answers`;
+      sendAnswerBtn.disabled = false;
+      sendAnswerBtn.textContent = "Submit Final Arguments";
+      replaySweepBtn.disabled = false;
+      runRollCallSweep(followUps, `Cross-Exam R${debateRound}`);
     });
+
+    function triggerAutoVoteCountdown() {
+      sendAnswerBtn.disabled = true;
+      timerTitle.textContent = "Arguments Concluded";
+      timerSub.textContent = "Proceeding automatically to Final Roll Call Vote in:";
+      timerBanner.style.display = "flex";
+      let rem = 3;
+      timerCountdown.textContent = `00:0${rem}`;
+      speak("Arguments have concluded. Proceeding automatically to the final vote.");
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        rem -= 1;
+        timerCountdown.textContent = `00:0${Math.max(0, rem)}`;
+        if (rem <= 0) {
+          clearInterval(countdownTimer);
+          executeFinalVote();
+        }
+      }, 1000);
+    }
 
     // --- EMAIL & EXPORT ---
     emailBtn.addEventListener("click", () => {
