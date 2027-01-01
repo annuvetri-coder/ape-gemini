@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APE Phase 2 — 3D Parliamentary Chamber & Two-Way Voice</title>
+  <title>APE Phase 2 — 3D Chamber, Two-Way Voice & Multi-Turn Debate</title>
   <style>
     :root {
       --bg: #070b14;
@@ -56,10 +56,10 @@
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 370px;
+      grid-template-columns: 1fr 390px;
       gap: 14px;
       padding: 14px;
-      max-width: 1520px;
+      max-width: 1540px;
       width: 100%;
       margin: 0 auto;
     }
@@ -81,7 +81,7 @@
     #canvasWrap {
       position: relative;
       width: 100%;
-      height: 520px;
+      height: 540px;
       border-radius: 10px;
       overflow: hidden;
       border: 1px solid #1e293b;
@@ -126,7 +126,7 @@
       font-family: inherit;
     }
 
-    textarea { resize: vertical; min-height: 76px; }
+    textarea { resize: vertical; min-height: 74px; }
 
     .btn-row { display: flex; gap: 8px; }
 
@@ -134,16 +134,17 @@
       flex: 1;
       border: none;
       border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 0.84rem;
+      padding: 9px 10px;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.15s ease, background 0.15s ease;
     }
 
     button:hover { opacity: 0.9; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--gold); color: #070b14; }
+    .btn-vote { background: var(--green); color: #052e16; }
     .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
     .btn-voice {
       flex: none;
@@ -187,10 +188,10 @@
       background: #070b14;
       border: 1px solid #1e293b;
       border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 0.8rem;
+      padding: 8px 11px;
+      font-size: 0.79rem;
     }
-    .inspector h3 { font-size: 0.85rem; color: var(--gold); margin-bottom: 2px; }
+    .inspector h3 { font-size: 0.84rem; color: var(--gold); margin-bottom: 2px; }
 
     .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
     .tally-box { background: #070b14; border: 1px solid #1e293b; border-radius: 8px; padding: 7px 4px; }
@@ -204,12 +205,18 @@
       background: #070b14;
       border: 1px solid #1e293b;
       border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 0.8rem;
+      padding: 10px 11px;
+      font-size: 0.79rem;
       line-height: 1.48;
-      max-height: 185px;
+      max-height: 210px;
       overflow-y: auto;
       white-space: pre-wrap;
+    }
+
+    .round-badge {
+      font-size: 0.72rem;
+      color: var(--gold);
+      font-weight: 600;
     }
   </style>
 
@@ -226,11 +233,11 @@
   <header>
     <div>
       <h1><span>APE Phase 2</span> — 3D Parliamentary Chamber</h1>
-      <div class="subtitle">100-MPE Tiered Semicircular Hemicycle • Chief Speaker: Yuvasankar Rajan P V</div>
+      <div class="subtitle">Multi-Turn Debate Memory • Two-Way Voice • Chief Speaker: Yuvasankar Rajan P V</div>
     </div>
     <div class="header-right">
       <button class="btn-voice" id="voiceToggleBtn">Voice Out: ON</button>
-      <div class="status-pill" id="statusPill">3D Chamber Ready</div>
+      <div class="status-pill" id="statusPill">Ready • Round 0</div>
     </div>
   </header>
 
@@ -250,22 +257,23 @@
 
       <div>
         <div class="label-row">
-          <label for="pitchInput">Pitch or Spoken Answer to MPEs</label>
-          <button type="button" class="btn-mic" id="micBtn">🎤 Speak Answer</button>
+          <label for="pitchInput" id="inputLabel">Initial Pitch (or Spoken Deck Summary)</label>
+          <button type="button" class="btn-mic" id="micBtn">🎤 Speak</button>
         </div>
-        <textarea id="pitchInput" placeholder="Type or click 'Speak Answer' to explain your pitch or answer MPE questions by voice..."></textarea>
+        <textarea id="pitchInput" placeholder="Start with your pitch, or click '🎤 Speak' to explain by voice..."></textarea>
         <div class="mic-status" id="micStatus"></div>
       </div>
 
       <div>
-        <label for="pdfUpload">Or Upload Pitch Deck (PDF)</label>
-        <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.78rem;color:#e5e7eb;" />
-        <div id="pdfStatus" style="font-size:0.7rem;color:#94a3b8;margin-top:3px;">No PDF selected</div>
+        <label for="pdfUpload">Attach Pitch Deck PDF (optional, sent on Round 1)</label>
+        <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.76rem;color:#e5e7eb;" />
+        <div id="pdfStatus" style="font-size:0.69rem;color:#94a3b8;margin-top:3px;">No PDF selected</div>
       </div>
 
       <div class="btn-row">
-        <button class="btn-primary" id="submitBtn">Convene Assembly</button>
-        <button class="btn-secondary" id="resetBtn">Reset</button>
+        <button class="btn-primary" id="submitBtn">Start Debate</button>
+        <button class="btn-vote" id="voteBtn" disabled>Call Final Vote</button>
+        <button class="btn-secondary" id="resetBtn" style="flex:0.6;">Reset</button>
       </div>
 
       <div class="tally">
@@ -280,8 +288,11 @@
       </div>
 
       <div>
-        <label>Chamber Proceedings &amp; Roll-Call Log</label>
-        <div class="log-box" id="logBox">3D Assembly ready. Use "Speak Answer" to pitch by voice, upload a PDF deck, or type your pitch.</div>
+        <div class="label-row">
+          <label>Chamber Debate Transcript</label>
+          <span class="round-badge" id="roundBadge">Round 0</span>
+        </div>
+        <div class="log-box" id="logBox">Assembly ready. Present your pitch (type, speak, or attach a PDF), answer MPE follow-up questions across multiple rounds, then click "Call Final Vote".</div>
       </div>
     </aside>
   </main>
@@ -319,6 +330,22 @@
     let voiceEnabled = true;
     const members = [];
     const seatMeshes = [];
+
+    // --- MULTI-TURN DEBATE STATE ---
+    let conversationHistory = []; // Array of { role: "user"|"model", parts: [...] }
+    let debateRound = 0;
+    let voteCalled = false;
+
+    const SYSTEM_PROMPT = `You are Chief Speaker Yuvasankar Rajan P V presiding over a 100-member Assembly of Pitch Evaluation (APE) across 9 blocs (FIN, CON, TEC, REG, MKT, OPS, INV, IMP, SEC).
+You are running a multi-turn live parliamentary cross-examination. Remember everything the founder said in earlier rounds.
+- During debate rounds (before the final vote is requested):
+  * Briefly react to any strong or weak points in the founder's latest answer (1 line).
+  * Ask 2 sharp follow-up questions naming specific blocs (e.g., [FIN-04], [TEC-02], [MKT-07]) that build directly on previous answers.
+  * Do NOT cast the final vote yet.
+- Only when asked to CALL THE FINAL VOTE:
+  * Weigh the entire debate history.
+  * Output the exact tally format: VOTE: AYE=<num>, NAY=<num> (must sum to 100).
+  * Give a concise 2-sentence Chief Speaker verdict explaining why the House passed or rejected the pitch.`;
 
     let flyActive = false;
     const desiredCamPos = DEFAULT_CAM_POS.clone();
@@ -581,8 +608,8 @@
         baseText = pitchInput.value.trim();
         if (baseText) baseText += " ";
         micBtn.classList.add("listening");
-        micBtn.textContent = "⏹ Stop Mic";
-        micStatus.textContent = "Listening... speak your pitch or answer clearly.";
+        micBtn.textContent = "⏹ Stop";
+        micStatus.textContent = "Listening... speak clearly.";
         micStatus.style.color = "#f87171";
       };
 
@@ -601,16 +628,16 @@
       };
 
       recognition.onerror = (event) => {
-        micStatus.textContent = `Mic error: ${event.error}. You can continue typing.`;
+        micStatus.textContent = `Mic error: ${event.error}.`;
         micStatus.style.color = "#f59e0b";
       };
 
       recognition.onend = () => {
         isListening = false;
         micBtn.classList.remove("listening");
-        micBtn.textContent = "🎤 Speak Answer";
+        micBtn.textContent = "🎤 Speak";
         if (!micStatus.textContent.startsWith("Mic error")) {
-          micStatus.textContent = "Voice captured. Review or click Convene Assembly.";
+          micStatus.textContent = "Voice captured. Click button to send.";
           micStatus.style.color = "#10b981";
         }
       };
@@ -619,14 +646,8 @@
         if (isListening) {
           recognition.stop();
         } else {
-          if (typeof window.speechSynthesis === "object") {
-            window.speechSynthesis.cancel();
-          }
-          try {
-            recognition.start();
-          } catch (_) {
-            recognition.stop();
-          }
+          if (typeof window.speechSynthesis === "object") window.speechSynthesis.cancel();
+          try { recognition.start(); } catch (_) { recognition.stop(); }
         }
       });
     } else {
@@ -635,15 +656,26 @@
       micStatus.textContent = "SpeechRecognition needs Chrome, Edge, or Safari.";
     }
 
-    // --- UI, PDF & GEMINI LOGIC ---
+    // --- UI HELPERS ---
+    const logBox = document.getElementById("logBox");
+    const submitBtn = document.getElementById("submitBtn");
+    const voteBtn = document.getElementById("voteBtn");
+    const statusPill = document.getElementById("statusPill");
+    const roundBadge = document.getElementById("roundBadge");
+    const inputLabel = document.getElementById("inputLabel");
+
+    function appendLog(heading, body) {
+      if (debateRound === 1 && heading.startsWith("Round 1")) {
+        logBox.textContent = "";
+      }
+      logBox.textContent += (logBox.textContent ? "\n\n" : "") + `=== ${heading} ===\n${body}`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
     function setTally(aye, nay, pending) {
       document.getElementById("ayeCount").textContent = aye;
       document.getElementById("nayCount").textContent = nay;
       document.getElementById("absCount").textContent = pending;
-    }
-
-    function log(text) {
-      document.getElementById("logBox").textContent = text;
     }
 
     function fileToBase64(file) {
@@ -671,102 +703,149 @@
       });
     }
 
-    async function callGemini(apiKey, pitch, pdfFile) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const prompt = `You are Chief Speaker Yuvasankar Rajan P V presiding over a 100-member Assembly of Pitch Evaluation (APE) across 9 blocs (FIN, CON, TEC, REG, MKT, OPS, INV, IMP, SEC).
-Evaluate the startup pitch${pdfFile ? " and the attached PDF pitch deck slides" : ""} concisely.
-${pitch ? `Founder pitch / spoken answer: "${pitch}"` : ""}
-
-Respond in this format:
-1. Three sharp cross-examination questions (one from FIN, one from TEC, one from MKT).
-2. A realistic independent vote tally out of 100 in the exact format: VOTE: AYE=<num>, NAY=<num>
-3. One-sentence Speaker verdict.`;
-
-      const parts = [{ text: prompt }];
-      if (pdfFile) {
-        const base64Pdf = await fileToBase64(pdfFile);
-        parts.push({ inline_data: { mime_type: "application/pdf", data: base64Pdf } });
+    function pickBlocMesh(replyText) {
+      const match = replyText.match(/\b(FIN|CON|TEC|REG|MKT|OPS|INV|IMP|SEC)\b/);
+      if (match) {
+        const candidates = seatMeshes.filter(s => s.userData.member.bloc === match[1]);
+        if (candidates.length > 0) {
+          return candidates[Math.floor(Math.random() * candidates.length)];
+        }
       }
+      return seatMeshes[Math.floor(Math.random() * seatMeshes.length)];
+    }
 
+    async function callGeminiMultiTurn(apiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts }] })
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: conversationHistory
+        })
       });
       if (!res.ok) throw new Error(`API Error ${res.status}`);
       const data = await res.json();
       return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
     }
 
-    function runDemoMode(pitchLabel) {
-      const ayes = Math.floor(54 + Math.random() * 26);
-      const nays = 100 - ayes;
-      colorVote(ayes);
-      setTally(ayes, nays, 0);
-
-      const randomMesh = seatMeshes[Math.floor(Math.random() * seatMeshes.length)];
-      selectSeat(randomMesh);
-      const m = randomMesh.userData.member;
-
-      const text =
-        `[DEMO MODE — No API key]\nPitch: "${pitchLabel}"\n\n` +
-        `• [FIN-04] What is your 12-month burn rate and customer payback period in INR?\n` +
-        `• [TEC-02] How does latency hold up on a budget phone with weak connectivity?\n` +
-        `• [MKT-07] How do you win your first 1,000 paying users without heavy ad spend?\n\n` +
-        `Final Roll Call: ${ayes} AYE | ${nays} NAY\n` +
-        `Chief Speaker Verdict: ${ayes >= 51 ? "PASSED for Phase 2 diligence." : "REFERRED back for revision."}`;
-
-      log(text);
-      document.getElementById("statusPill").textContent = `Vote Complete • ${ayes} AYE / ${nays} NAY`;
-      speak(
-        `The Assembly has voted ${ayes} Aye and ${nays} Nay. Verdict: ${ayes >= 51 ? "Passed for Phase 2 diligence." : "Referred back for revision."}`,
-        m.bloc
-      );
+    function getDemoFollowUp(round, lastText) {
+      const bank = [
+        `Noted on your pitch. Let's open cross-examination:\n• [FIN-04] What is your 12-month burn rate and payback period in INR?\n• [TEC-02] How does performance hold up offline or on budget phones?`,
+        `Acknowledged ("${lastText.slice(0, 60)}${lastText.length > 60 ? "..." : ""}"). Follow-ups from the House:\n• [MKT-07] How do you acquire your first 1,000 paying customers without heavy ad spend?\n• [INV-03] Why can't a funded incumbent copy this in 6 months?`,
+        `The floor remembers your earlier unit-economics and distribution answers:\n• [REG-01] What compliance, data-privacy, or licensing hurdles apply first?\n• [OPS-05] What single bottleneck breaks if demand jumps 10x next quarter?`
+      ];
+      return bank[(round - 1) % bank.length];
     }
 
-    document.getElementById("submitBtn").addEventListener("click", async () => {
+    // --- SUBMIT PITCH / SPOKEN FOLLOW-UP ANSWER ---
+    submitBtn.addEventListener("click", async () => {
       if (isListening && recognition) recognition.stop();
+      if (voteCalled) return;
 
-      const pitch = pitchInput.value.trim();
-      const pdfFile = document.getElementById("pdfUpload").files?.[0] || null;
+      const text = pitchInput.value.trim();
+      const pdfFile = debateRound === 0 ? (document.getElementById("pdfUpload").files?.[0] || null) : null;
       const apiKey = document.getElementById("apiKey").value.trim();
 
-      if (!pitch && !pdfFile) {
-        log("Please speak or type a pitch summary, or upload a PDF pitch deck first.");
+      if (!text && !pdfFile) {
+        statusPill.textContent = "Speak or type first";
         return;
       }
 
-      document.getElementById("statusPill").textContent = "Assembly in Session...";
-      if (!apiKey) {
-        runDemoMode(pdfFile ? `[PDF: ${pdfFile.name}] ${pitch}` : pitch);
-        return;
-      }
+      debateRound += 1;
+      roundBadge.textContent = `Round ${debateRound}`;
+      statusPill.textContent = `Round ${debateRound} • MPEs Thinking...`;
+      submitBtn.disabled = true;
+      voteBtn.disabled = true;
 
+      const userLabel = pdfFile ? `[PDF: ${pdfFile.name}] ${text}`.trim() : text;
+      appendLog(`Round ${debateRound} — Founder`, userLabel);
+
+      const userParts = [{ text: debateRound === 1 ? `Founder initial pitch:\n${userLabel}` : `Founder answer to Round ${debateRound - 1} questions:\n${text}` }];
+      if (pdfFile) {
+        const base64Pdf = await fileToBase64(pdfFile);
+        userParts.push({ inline_data: { mime_type: "application/pdf", data: base64Pdf } });
+      }
+      conversationHistory.push({ role: "user", parts: userParts });
+
+      let reply = "";
       try {
-        document.getElementById("submitBtn").disabled = true;
-        const reply = await callGemini(apiKey, pitch, pdfFile);
-        const match = reply.match(/AYE=(\d+).*?NAY=(\d+)/i);
-        const ayes = match ? Math.min(100, parseInt(match[1], 10)) : 60;
-        const nays = match ? Math.max(0, 100 - ayes) : 40;
-
-        colorVote(ayes);
-        setTally(ayes, nays, 0);
-        const speakerMesh = seatMeshes[Math.floor(Math.random() * seatMeshes.length)];
-        selectSeat(speakerMesh);
-        log(reply);
-        document.getElementById("statusPill").textContent = `Live Vote Complete • ${ayes} AYE / ${nays} NAY`;
-        speak(`Live vote complete. ${ayes} Aye and ${nays} Nay.`, speakerMesh.userData.member.bloc);
+        reply = apiKey
+          ? await callGeminiMultiTurn(apiKey)
+          : `[DEMO MODE]\n${getDemoFollowUp(debateRound, userLabel)}`;
       } catch (err) {
-        log(`Gemini API error: ${err.message}\nFalling back to Demo Mode.`);
-        runDemoMode(pdfFile ? `[PDF: ${pdfFile.name}] ${pitch}` : pitch);
-      } finally {
-        document.getElementById("submitBtn").disabled = false;
+        reply = `[API fallback: ${err.message}]\n${getDemoFollowUp(debateRound, userLabel)}`;
       }
+
+      conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+      appendLog(`Round ${debateRound} — Assembly Questions`, reply);
+
+      const speakerMesh = pickBlocMesh(reply);
+      selectSeat(speakerMesh);
+      speak(reply.replace(/\[.*?\]/g, ""), speakerMesh.userData.member.bloc);
+
+      pitchInput.value = "";
+      inputLabel.textContent = `Your Spoken/Typed Answer (Round ${debateRound + 1})`;
+      submitBtn.textContent = "Send Answer";
+      submitBtn.disabled = false;
+      voteBtn.disabled = false;
+      statusPill.textContent = `Round ${debateRound} Complete • Answer or Call Vote`;
     });
 
+    // --- CALL FINAL VOTE ---
+    voteBtn.addEventListener("click", async () => {
+      if (isListening && recognition) recognition.stop();
+      if (conversationHistory.length === 0) return;
+
+      const apiKey = document.getElementById("apiKey").value.trim();
+      voteBtn.disabled = true;
+      submitBtn.disabled = true;
+      statusPill.textContent = "Calling 100-MPE Roll Call...";
+
+      conversationHistory.push({
+        role: "user",
+        parts: [{ text: "CALL THE FINAL VOTE now based on the entire debate history above. Output VOTE: AYE=<num>, NAY=<num> and a concise Chief Speaker verdict." }]
+      });
+
+      let reply = "";
+      let ayes = 62;
+      try {
+        if (apiKey) {
+          reply = await callGeminiMultiTurn(apiKey);
+          const match = reply.match(/AYE=(\d+).*?NAY=(\d+)/i);
+          ayes = match ? Math.min(100, parseInt(match[1], 10)) : 62;
+        } else {
+          ayes = Math.min(92, Math.floor(50 + debateRound * 8 + Math.random() * 18));
+          const nays = 100 - ayes;
+          reply = `[DEMO MODE — Final Roll Call after ${debateRound} debate round(s)]\n` +
+            `VOTE: AYE=${ayes}, NAY=${nays}\n` +
+            `Chief Speaker Verdict: ${ayes >= 51 ? "PASSED the House for Phase 2 diligence based on your debate responses." : "REFERRED back for stronger unit-economics clarity."}`;
+        }
+      } catch (err) {
+        ayes = 60;
+        reply = `[API fallback: ${err.message}]\nVOTE: AYE=60, NAY=40\nChief Speaker Verdict: Passed conditionally for further diligence.`;
+      }
+
+      const nays = 100 - ayes;
+      voteCalled = true;
+      colorVote(ayes);
+      setTally(ayes, nays, 0);
+      flyCameraToOverview();
+
+      appendLog("FINAL 100-MPE ROLL CALL VOTE", reply);
+      statusPill.textContent = `Final Vote • ${ayes} AYE / ${nays} NAY`;
+      speak(`Final roll call complete after ${debateRound} rounds. ${ayes} Aye and ${nays} Nay.`);
+    });
+
+    // --- RESET ---
     document.getElementById("resetBtn").addEventListener("click", () => {
       if (isListening && recognition) recognition.stop();
       if (typeof window.speechSynthesis === "object") window.speechSynthesis.cancel();
+
+      conversationHistory = [];
+      debateRound = 0;
+      voteCalled = false;
+
       seatMeshes.forEach((mesh) => {
         const c = new THREE.Color(mesh.userData.member.color);
         mesh.material.color.copy(c);
@@ -778,9 +857,16 @@ Respond in this format:
       activeMesh = null;
       flyCameraToOverview();
       setTally(0, 0, 100);
+
+      pitchInput.value = "";
+      inputLabel.textContent = "Initial Pitch (or Spoken Deck Summary)";
+      submitBtn.textContent = "Start Debate";
+      submitBtn.disabled = false;
+      voteBtn.disabled = true;
+      roundBadge.textContent = "Round 0";
       micStatus.textContent = "";
-      document.getElementById("statusPill").textContent = "3D Chamber Ready";
-      log("3D Chamber reset. All 100 MPEs returned to bloc colors.");
+      statusPill.textContent = "Ready • Round 0";
+      logBox.textContent = "Assembly reset. Present a new pitch (type, speak, or attach a PDF), answer follow-up questions, then call the final vote.";
     });
   </script>
 </body>
