@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIE / APE — Live API Health Check</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #070b14;
+      color: #e5e7eb;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    /* Top Error / Status Banner */
+    #topBanner {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    #topBanner.ok { background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #34d399; }
+    #topBanner.err { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #f87171; }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button {
+      background: #f59e0b;
+      color: #070b14;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    pre {
+      background: #070b14;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 110px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div id="topBanner">Ready — Click "Run API Check" below to test /api/evaluate</div>
+
+  <div class="card">
+    <h2>API &amp; Gemini Diagnostic Check</h2>
+    <p style="font-size:0.8rem;color:#94a3b8;">
+      Sends a tiny test prompt to <code>POST /api/evaluate</code> and prints the exact HTTP status and response.
+    </p>
+    <button id="runBtn">Run API Check</button>
+    <pre id="output">Waiting to run...</pre>
+  </div>
+
+  <script>
+    const banner = document.getElementById("topBanner");
+    const output = document.getElementById("output");
+    const runBtn = document.getElementById("runBtn");
+
+    function setBanner(type, text) {
+      banner.className = type;
+      banner.textContent = text;
+    }
+
+    runBtn.addEventListener("click", async () => {
+      runBtn.disabled = true;
+      setBanner("", "Testing POST /api/evaluate ...");
+      output.textContent = "Calling /api/evaluate ...";
+
+      const started = performance.now();
+      try {
+        const res = await fetch("/api/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemText: "Reply in one short sentence confirming you are online.",
+            contents: [{ role: "user", parts: [{ text: "Ping test from check.html" }] }]
+          })
+        });
+
+        const ms = Math.round(performance.now() - started);
+        const rawText = await res.text();
+
+        if (!res.ok) {
+          setBanner("err", `ERROR ${res.status} (${res.statusText}) after ${ms}ms`);
+          output.textContent = `HTTP ${res.status} ${res.statusText}\n\nResponse:\n${rawText}`;
+          return;
+        }
+
+        let parsed = rawText;
+        try {
+          parsed = JSON.stringify(JSON.parse(rawText), null, 2);
+        } catch {}
+
+        setBanner("ok", `SUCCESS 200 OK in ${ms}ms — /api/evaluate and GEMINI_API_KEY are working!`);
+        output.textContent = parsed;
+      } catch (err) {
+        setBanner("err", `NETWORK ERROR: ${err.message}`);
+        output.textContent = err.stack || err.message;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
