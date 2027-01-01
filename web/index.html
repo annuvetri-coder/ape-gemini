@@ -1,4 +1,1744 @@
-<!DOCTYPE html>
+<!DOCT<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIE & APE — Dual-Assembly 3D Chamber</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --cyan: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- LOGIN / SIGN-UP GATE --- */
+    #authScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 35%, #172554 0%, #070b14 78%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 490px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .auth-card h1 { font-size: 1.3rem; font-weight: 700; }
+    .auth-card h1 span { color: var(--gold); }
+    .auth-sub { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #070b14;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 7px;
+      font-size: 0.82rem;
+      border-radius: 7px;
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+    }
+    .auth-tab.active { background: #1e293b; color: var(--gold); }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.76rem; color: var(--muted); }
+    .field input, .field select {
+      width: 100%;
+      background: #070b14;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-family: inherit;
+    }
+
+    .cofounder-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--cyan);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #cofounderFields {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #070b14;
+      border: 1px dashed #334155;
+    }
+
+    #authError { font-size: 0.78rem; color: var(--red); min-height: 16px; }
+
+    /* --- MAIN CHAMBER APP --- */
+    #appShell {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.3px; }
+    header h1 span { color: var(--gold); }
+    .subtitle { font-size: 0.76rem; color: var(--muted); }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .status-pill {
+      font-size: 0.74rem;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--cyan);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .chamber-card, .side-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #canvasWrap {
+      position: relative;
+      width: 100%;
+      height: 580px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: radial-gradient(circle at 50% 45%, #172554 0%, #070b14 80%);
+    }
+
+    .overlay-hint {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid #334155;
+      padding: 4px 9px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.74rem; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    /* --- PHASE STEPPER --- */
+    .phase-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #070b14;
+      padding: 5px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-size: 0.7rem;
+      text-align: center;
+    }
+    .phase-step {
+      padding: 5px 4px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .phase-step.active {
+      background: #1e293b;
+      color: var(--gold);
+      border: 1px solid #475569;
+    }
+    .phase-step.done {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--green);
+    }
+
+    .panel-box {
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .panel-box.locked { opacity: 0.55; }
+
+    /* --- INDIVIDUAL Q&A CARDS --- */
+    #questionCardsWrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .q-card {
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .q-card.sweeping {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
+    }
+    .q-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .q-text {
+      font-size: 0.77rem;
+      line-height: 1.4;
+      color: #f1f5f9;
+      flex: 1;
+    }
+    .q-tag { color: var(--gold); font-weight: 700; margin-right: 4px; }
+    .q-card textarea { min-height: 48px; font-size: 0.79rem; }
+    .q-mic-status { font-size: 0.66rem; color: var(--muted); }
+
+    /* --- SAVED SESSIONS HISTORY --- */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+    .history-item {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+    }
+    .history-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .history-meta strong { color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-meta span { color: var(--muted); font-size: 0.66rem; }
+    .history-actions { display: flex; gap: 4px; flex: none; }
+    .history-actions button {
+      padding: 3px 7px;
+      font-size: 0.66rem;
+      border-radius: 5px;
+      flex: none;
+    }
+
+    label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 2px; }
+    .label-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .label-row label { margin-bottom: 0; }
+
+    input[type="password"], input[type="text"], select, textarea {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 58px; }
+
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--gold); color: #070b14; }
+    .btn-answer { background: #6366f1; color: #ffffff; }
+    .btn-vote { background: var(--green); color: #052e16; }
+    .btn-promote { background: linear-gradient(90deg, #38bdf8, #818cf8); color: #070b14; }
+    .btn-email { background: var(--cyan); color: #082f49; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .btn-voice {
+      flex: none;
+      padding: 5px 11px;
+      font-size: 0.74rem;
+      background: #1e293b;
+      color: #fde047;
+      border: 1px solid #475569;
+    }
+    .btn-mic {
+      flex: none;
+      padding: 3px 9px;
+      font-size: 0.71rem;
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      border-radius: 6px;
+    }
+    .btn-mic.listening { background: #dc2626; color: #fff; border-color: #f87171; }
+
+    .timer-banner {
+      display: none;
+      background: #172554;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.78rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .timer-countdown {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fde047;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .founder-badge {
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .inspector {
+      background: #070b14;
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      line-height: 1.42;
+    }
+    .inspector strong { color: var(--gold); }
+
+    .tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .tally-box { background: #070b14; border: 1px solid #1e293b; border-radius: 8px; padding: 6px 4px; }
+    .tally-box .num { font-size: 1.15rem; font-weight: 700; }
+    .tally-box .lbl { font-size: 0.65rem; color: var(--muted); }
+    .aye { color: var(--green); }
+    .nay { color: var(--red); }
+    .abs { color: var(--muted); }
+
+    .log-box {
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .mic-status { font-size: 0.68rem; color: var(--muted); min-height: 13px; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- 1. FOUNDER LOGIN / SIGN-UP GATE -->
+  <section id="authScreen">
+    <div class="auth-card">
+      <div>
+        <h1><span>AIE &amp; APE</span> — Dual Assembly</h1>
+        <p class="auth-sub">Start with a raw idea in the <strong>24-Seat AIE Westminster Council</strong>, then promote validated ideas straight into the <strong>100-MPE APE Pitch Parliament</strong>.</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogIn">Log In</button>
+        <button type="button" class="auth-tab" id="tabSignUp">Sign Up</button>
+      </div>
+
+      <form id="authForm" style="display:flex;flex-direction:column;gap:11px;">
+        <div class="field" id="startupField" style="display:none;">
+          <label for="startupName">Startup Name *</label>
+          <input type="text" id="startupName" placeholder="e.g., SpinID Sports Tech" />
+        </div>
+
+        <div class="field" id="founderNameField" style="display:none;">
+          <label for="founderName">Founder Full Name *</label>
+          <input type="text" id="founderName" placeholder="e.g., Yuvasankar Rajan P V" />
+        </div>
+
+        <div class="field">
+          <label for="founderEmail">Founder Email ID *</label>
+          <input type="email" id="founderEmail" placeholder="e.g., founder@startup.com" required />
+        </div>
+
+        <div class="field" id="chamberChoiceField">
+          <label for="assemblyChoice">Which Assembly Do You Want to Enter? *</label>
+          <select id="assemblyChoice">
+            <option value="idea" selected>AIE — 24-Seat Westminster Idea Council (Recommended First)</option>
+            <option value="pitch">APE — 100-MPE Semicircular Pitch Parliament</option>
+          </select>
+        </div>
+
+        <label class="cofounder-toggle" id="cofounderToggleWrap" style="display:none;">
+          <input type="checkbox" id="hasCofounder" />
+          <span>+ Add Co-founder(s) (optional)</span>
+        </label>
+
+        <div id="cofounderFields">
+          <div class="field">
+            <label for="cofounderName">Co-founder Name(s)</label>
+            <input type="text" id="cofounderName" placeholder="e.g., Arjun K" />
+          </div>
+          <div class="field">
+            <label for="cofounderEmail">Co-founder Email ID(s)</label>
+            <input type="email" id="cofounderEmail" placeholder="e.g., cofounder@startup.com" />
+          </div>
+        </div>
+
+        <div id="authError"></div>
+        <button type="submit" class="btn-primary" id="authSubmitBtn">Continue to Assembly</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. MAIN 3D CHAMBER -->
+  <div id="appShell">
+    <header>
+      <div>
+        <h1 id="headerTitle"><span>AIE</span> — Westminster Idea Council (24 Named Specialists)</h1>
+        <div class="subtitle" id="headerSubtitle">Headed by Yuvasankar Rajan P V</div>
+      </div>
+      <div class="header-right">
+        <button class="btn-voice" id="modeToggleBtn" style="color:#38bdf8;border-color:#0284c7;">Mode: AIE (Westminster 24)</button>
+        <button class="btn-voice" id="voiceToggleBtn">Voice Out: ON</button>
+        <button class="btn-voice" id="logoutBtn" style="color:#cbd5e1;">Switch Founder</button>
+        <div class="status-pill" id="statusPill">Phase 1 • Introduction</div>
+      </div>
+    </header>
+
+    <main>
+      <section class="chamber-card">
+        <div id="canvasWrap">
+          <div class="overlay-hint" id="overlayHint">Westminster AIE • Click any seat (AIE-01 to AIE-24) for name &amp; department</div>
+        </div>
+        <div class="inspector" id="seatInspector">
+          Click any 3D seat to inspect the member's ID, name, department, and expertise.
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <aside class="side-card">
+        <div class="founder-badge" id="founderBadge"></div>
+
+        <div class="phase-bar">
+          <div class="phase-step active" id="stepP1">1. Intro &amp; Opinion</div>
+          <div class="phase-step" id="stepP2">2. Per-Question Answers</div>
+          <div class="phase-step" id="stepVote">3. Speaker Final Vote</div>
+        </div>
+
+        <div>
+          <label for="apiKey">Gemini API Key (optional — leave blank for Demo Mode)</label>
+          <input type="password" id="apiKey" placeholder="AIza... (kept only in this browser tab)" />
+        </div>
+
+        <div id="locationWrap">
+          <label for="targetLocation">Target Region / Market (AIE Westminster Lens)</label>
+          <select id="targetLocation">
+            <option value="Global">Global</option>
+            <option value="India (National)" selected>India (National)</option>
+            <option value="Tamil Nadu, India">Tamil Nadu, India</option>
+            <option value="Tier-2 / Tier-3 Cities, India">Tier-2 / Tier-3 Cities, India</option>
+            <option value="Bengaluru / Metro India">Bengaluru / Metro India</option>
+          </select>
+          <input type="text" id="customLocation" placeholder="Or type a specific city/region (e.g., Vellore, Chennai, Dubai)" style="margin-top:5px;" />
+        </div>
+
+        <!-- PHASE 1 BOX -->
+        <div class="panel-box" id="phase1Box">
+          <div class="label-row">
+            <label for="pitchInput" id="inputLabel"><strong>Phase 1:</strong> Introduction / Idea Summary</label>
+            <button type="button" class="btn-mic" id="micPitchBtn">🎤 Speak Pitch</button>
+          </div>
+          <textarea id="pitchInput" placeholder="Introduce your idea or pitch deck to open Phase 1..."></textarea>
+          <div class="mic-status" id="micPitchStatus"></div>
+          <input type="file" id="pdfUpload" accept="application/pdf" style="font-size:0.72rem;color:#e5e7eb;" />
+          <div class="btn-row">
+            <button class="btn-primary" id="startPhase1Btn">Start Phase 1 &amp; Generate Questions</button>
+          </div>
+        </div>
+
+        <div class="timer-banner" id="timerBanner">
+          <div>
+            <strong>Extended Time Granted</strong><br>
+            <span style="color:#cbd5e1;font-size:0.72rem;">Deliberation countdown:</span>
+          </div>
+          <div class="timer-countdown" id="timerCountdown">01:00</div>
+        </div>
+
+        <!-- PHASE 2 BOX: INDIVIDUAL QUESTION -> ANSWER CARDS -->
+        <div class="panel-box locked" id="phase2Box">
+          <div class="label-row">
+            <label><strong>Phase 2:</strong> Answer Each Question Below</label>
+            <button type="button" class="btn-mic" id="replaySweepBtn" disabled>▶ Replay Sweep</button>
+          </div>
+          <div id="questionCardsWrap">
+            <div style="font-size:0.75rem;color:#94a3b8;padding:4px 2px;">Questions will appear here as separate answer cards after Phase 1.</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-answer" id="sendAnswerBtn" disabled>Submit All Answers</button>
+            <button class="btn-secondary" id="extendTimeBtn" disabled style="flex:0.65;">+60s Time</button>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-vote" id="voteBtn" disabled>Speaker: Call Final Vote (Locked)</button>
+        </div>
+
+        <!-- AIE -> APE PROMOTION BUTTON -->
+        <div class="btn-row" id="promoteWrap" style="display:none;">
+          <button class="btn-promote" id="promoteBtn">Promote Validated Idea to APE (100 MPEs) →</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-email" id="emailBtn" disabled>✉ Email</button>
+          <button class="btn-secondary" id="exportBtn">⬇ Export .txt</button>
+          <button class="btn-secondary" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="tally">
+          <div class="tally-box"><div class="num aye" id="ayeCount">0</div><div class="lbl" id="ayeLabel">APPROVE (/24)</div></div>
+          <div class="tally-box"><div class="num nay" id="nayCount">0</div><div class="lbl" id="nayLabel">REVISE (/24)</div></div>
+          <div class="tally-box"><div class="num abs" id="absCount">24</div><div class="lbl">PENDING</div></div>
+        </div>
+
+        <div>
+          <label>Chamber Proceedings &amp; Transcript</label>
+          <div class="log-box" id="logBox">Ready. Complete Phase 1 (Introduction) and answer each question card in Phase 2 before the Speaker calls the Final Vote.</div>
+        </div>
+
+        <!-- SAVED SESSIONS HISTORY -->
+        <div class="panel-box">
+          <div class="label-row">
+            <label><strong>Saved Sessions History</strong></label>
+            <span style="font-size:0.66rem;color:#94a3b8;" id="historyCount">0 saved</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div style="font-size:0.72rem;color:#94a3b8;">Completed votes are automatically saved here.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // --- STORAGE KEYS ---
+    const STORAGE_KEY = "ape_founder_profiles_v1";
+    const HISTORY_KEY = "ape_saved_sessions_v1";
+
+    // --- AUTH & PROFILE ---
+    let authMode = "login";
+    let currentProfile = null;
+
+    const tabLogIn = document.getElementById("tabLogIn");
+    const tabSignUp = document.getElementById("tabSignUp");
+    const startupField = document.getElementById("startupField");
+    const founderNameField = document.getElementById("founderNameField");
+    const chamberChoiceField = document.getElementById("chamberChoiceField");
+    const cofounderToggleWrap = document.getElementById("cofounderToggleWrap");
+    const hasCofounder = document.getElementById("hasCofounder");
+    const cofounderFields = document.getElementById("cofounderFields");
+    const authError = document.getElementById("authError");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+
+    function loadProfiles() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+      catch { return {}; }
+    }
+    function saveProfile(profile) {
+      const all = loadProfiles();
+      all[profile.founderEmail.toLowerCase()] = profile;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authError.textContent = "";
+      const isSignUp = mode === "signup";
+      tabLogIn.classList.toggle("active", !isSignUp);
+      tabSignUp.classList.toggle("active", isSignUp);
+      startupField.style.display = isSignUp ? "flex" : "none";
+      founderNameField.style.display = isSignUp ? "flex" : "none";
+      cofounderToggleWrap.style.display = isSignUp ? "flex" : "none";
+      chamberChoiceField.style.display = "flex";
+      document.getElementById("startupName").required = isSignUp;
+      document.getElementById("founderName").required = isSignUp;
+      cofounderFields.style.display = (isSignUp && hasCofounder.checked) ? "flex" : "none";
+      authSubmitBtn.textContent = isSignUp ? "Sign Up & Enter Assembly" : "Continue to Assembly";
+    }
+
+    tabLogIn.addEventListener("click", () => setAuthMode("login"));
+    tabSignUp.addEventListener("click", () => setAuthMode("signup"));
+    hasCofounder.addEventListener("change", () => {
+      cofounderFields.style.display = hasCofounder.checked ? "flex" : "none";
+    });
+
+    function enterChamber(profile, chosenMode) {
+      currentProfile = profile;
+      assemblyMode = chosenMode || "idea";
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appShell").style.display = "flex";
+      document.getElementById("headerSubtitle").textContent =
+        `Startup: ${profile.startupName} • Headed by Yuvasankar Rajan P V`;
+
+      let badge = `<strong>${profile.startupName}</strong><br>Founder: ${profile.founderName} (${profile.founderEmail})`;
+      if (profile.cofounderName || profile.cofounderEmail) {
+        badge += `<br>Co-founder: ${profile.cofounderName || "—"} (${profile.cofounderEmail || "—"})`;
+      }
+      document.getElementById("founderBadge").innerHTML = badge;
+      renderHistory();
+      syncModeUI();
+      setTimeout(() => {
+        if (wrap.clientWidth && wrap.clientHeight) {
+          camera.aspect = wrap.clientWidth / wrap.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+        }
+      }, 50);
+    }
+
+    document.getElementById("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      authError.textContent = "";
+      const email = document.getElementById("founderEmail").value.trim().toLowerCase();
+      const chosenMode = document.getElementById("assemblyChoice").value;
+
+      if (authMode === "login") {
+        const found = loadProfiles()[email] || {
+          startupName: "Founder Session",
+          founderName: email.split("@")[0],
+          founderEmail: email,
+          cofounderName: "",
+          cofounderEmail: ""
+        };
+        enterChamber(found, chosenMode);
+        return;
+      }
+
+      const startupName = document.getElementById("startupName").value.trim();
+      const founderName = document.getElementById("founderName").value.trim();
+      const cofounderName = hasCofounder.checked ? document.getElementById("cofounderName").value.trim() : "";
+      const cofounderEmail = hasCofounder.checked ? document.getElementById("cofounderEmail").value.trim().toLowerCase() : "";
+
+      if (!startupName || !founderName || !email) {
+        authError.textContent = "Please fill in Startup Name, Founder Name, and Founder Email ID.";
+        return;
+      }
+      const profile = { startupName, founderName, founderEmail: email, cofounderName, cofounderEmail };
+      saveProfile(profile);
+      enterChamber(profile, chosenMode);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      stopRollCallSweep();
+      if (countdownTimer) clearInterval(countdownTimer);
+      document.getElementById("appShell").style.display = "none";
+      document.getElementById("authScreen").style.display = "flex";
+    });
+
+    // --- BLOCS (APE: 100 MPEs) & NAMED AIE COUNCIL (24 Westminster Specialists) ---
+    const BLOCS = [
+      { code: "FIN", name: "Finance & Unit Economics", color: "#f59e0b", count: 15, pitch: 0.78, rate: 0.96 },
+      { code: "CON", name: "Consumers & Everyday Users", color: "#38bdf8", count: 15, pitch: 1.18, rate: 1.06 },
+      { code: "TEC", name: "Tech, AI & Embedded", color: "#818cf8", count: 12, pitch: 0.95, rate: 1.08 },
+      { code: "REG", name: "Legal, Policy & Compliance", color: "#c084fc", count: 10, pitch: 0.72, rate: 0.90 },
+      { code: "MKT", name: "Market, GTM & Distribution", color: "#fb7185", count: 12, pitch: 1.26, rate: 1.12 },
+      { code: "OPS", name: "Supply Chain & Operations", color: "#2dd4bf", count: 10, pitch: 0.90, rate: 1.00 },
+      { code: "INV", name: "Investors & Cap Table", color: "#34d399", count: 10, pitch: 0.82, rate: 0.98 },
+      { code: "IMP", name: "Social & Rural Impact", color: "#a3e635", count: 8, pitch: 1.08, rate: 0.94 },
+      { code: "SEC", name: "Security, Trust & Ethics", color: "#f97316", count: 8, pitch: 0.68, rate: 0.92 }
+    ];
+
+    const AIE_COUNCIL = [
+      { id: "AIE-01", member: "Dr. Arvind Krishnan", code: "MAC", dept: "Macroeconomics & Currency", bio: "Inflation, purchasing power, and regional GDP trends.", color: "#f59e0b" },
+      { id: "AIE-02", member: "CA Meenakshi Sundaram", code: "FIN", dept: "Unit Economics & Pricing", bio: "CAC/LTV, break-even math, and regional pricing tiers.", color: "#fbbf24" },
+      { id: "AIE-03", member: "Adv. Raghavendra Rao", code: "REG", dept: "Regulatory, Tax & Compliance", bio: "GST, licensing, statutory compliance, and sector rules.", color: "#c084fc" },
+      { id: "AIE-04", member: "Er. Karthik Subramanian", code: "GEO", dept: "Urban/Rural Infrastructure", bio: "Connectivity, power reliability, and last-mile access.", color: "#38bdf8" },
+      { id: "AIE-05", member: "Dr. Ananya Sharma", code: "CUL", dept: "Culture, Language & Behavior", bio: "Regional language trust, habits, and social adoption.", color: "#fb7185" },
+      { id: "AIE-06", member: "Prof. Vivek Deshmukh", code: "DEM", dept: "Demographics & Income", bio: "Age profiles, household spend, and disposable income.", color: "#f472b6" },
+      { id: "AIE-07", member: "Shreya Nair", code: "MKT", dept: "Go-To-Market & Distribution", bio: "Retail, digital channels, and first-1,000 customer playbooks.", color: "#fb923c" },
+      { id: "AIE-08", member: "Vikramaditya Joshi", code: "CMP", dept: "Competition & Incumbents", bio: "Market rivals, unorganized players, and moat strength.", color: "#ef4444" },
+      { id: "AIE-09", member: "Suresh Babu Reddy", code: "OPS", dept: "Supply Chain & Logistics", bio: "Sourcing, fulfillment, and regional delivery friction.", color: "#2dd4bf" },
+      { id: "AIE-10", member: "Dr. Rajeshwari Iyer", code: "MFG", dept: "Hardware & Manufacturing", bio: "BOM scaling, local assembly, and vendor readiness.", color: "#14b8a6" },
+      { id: "AIE-11", member: "Nikhil Verma", code: "AI", dept: "AI, Data & Automation", bio: "Data availability, latency, and practical AI ROI.", color: "#818cf8" },
+      { id: "AIE-12", member: "Priyanka Kulkarni", code: "SW", dept: "Software, Cloud & Mobile", bio: "Low-end phone performance, uptime, and app architecture.", color: "#6366f1" },
+      { id: "AIE-13", member: "Siddharth Menon", code: "SEC", dept: "Cybersecurity & Privacy", bio: "Data protection, fraud prevention, and user trust.", color: "#f97316" },
+      { id: "AIE-14", member: "Deepak Agarwal", code: "PAY", dept: "Payments & FinTech", bio: "UPI, COD, credit access, and checkout conversion.", color: "#34d399" },
+      { id: "AIE-15", member: "Kavitha Natarajan", code: "HR", dept: "Talent, Labor & Skills", bio: "Local hiring pool, wage bands, and team retention.", color: "#a3e635" },
+      { id: "AIE-16", member: "Dr. Harish Chandra", code: "SUS", dept: "Climate & Sustainability", bio: "Weather resilience, energy use, and green norms.", color: "#4ade80" },
+      { id: "AIE-17", member: "Dr. Nandini Chatterjee", code: "HLT", dept: "Healthcare & Safety", bio: "Safety protocols, clinical checks, and public health fit.", color: "#22d3ee" },
+      { id: "AIE-18", member: "Prof. Prakash Mishra", code: "EDU", dept: "Education & Adoption", bio: "Onboarding friction, user literacy, and training needs.", color: "#60a5fa" },
+      { id: "AIE-19", member: "Ramesh Gowda", code: "AGR", dept: "Agri, Food & Cold Chain", bio: "Perishability, mandi networks, and rural reach.", color: "#84cc16" },
+      { id: "AIE-20", member: "Lakshmi Narayanan", code: "TRD", dept: "Trade, Export & Policy", bio: "Duties, subsidies, and cross-border expansion.", color: "#e879f9" },
+      { id: "AIE-21", member: "Devika Patel", code: "BRN", dept: "Brand & Local Trust", bio: "Word-of-mouth, creators, and regional media fit.", color: "#f43f5e" },
+      { id: "AIE-22", member: "Adv. Manoj Tiwari", code: "IP", dept: "IP & Defensibility", bio: "Patents, trademarks, and long-term trade secrets.", color: "#a78bfa" },
+      { id: "AIE-23", member: "Ashwin Malhotra", code: "CAP", dept: "Local Capital & Angels", bio: "Regional VC/angel appetite and grant eligibility.", color: "#10b981" },
+      { id: "AIE-24", member: "Dr. Gayathri Venkat", code: "EXT", dept: "Ethics & Social Impact", bio: "Fairness, community acceptance, and long-term risk.", color: "#94a3b8" }
+    ];
+
+    const VOICE_PROFILES = Object.fromEntries(BLOCS.map(b => [b.code, { pitch: b.pitch, rate: b.rate }]));
+    const ROWS = [
+      { count: 18, radius: 6.2, y: 0.45 },
+      { count: 22, radius: 8.1, y: 1.05 },
+      { count: 28, radius: 10.0, y: 1.65 },
+      { count: 32, radius: 11.9, y: 2.25 }
+    ];
+
+    const APE_CAM_POS = new THREE.Vector3(0, 12.5, 16.5);
+    const APE_TARGET = new THREE.Vector3(0, 1.2, -2);
+    const AIE_CAM_POS = new THREE.Vector3(0, 9.5, 14.5);
+    const AIE_TARGET = new THREE.Vector3(0, 0.8, 0);
+
+    let assemblyMode = "idea";
+    let voiceEnabled = true;
+    const members = [];
+    const seatMeshes = [];
+    let flyActive = false;
+    const desiredCamPos = AIE_CAM_POS.clone();
+    const desiredTarget = AIE_TARGET.clone();
+
+    for (const bloc of BLOCS) {
+      for (let i = 1; i <= bloc.count; i++) {
+        members.push({
+          id: `${bloc.code}-${String(i).padStart(2, "0")}`,
+          bloc: bloc.code,
+          blocName: bloc.name,
+          color: bloc.color,
+          role: `${bloc.name} Representative #${i}`,
+          apePos: new THREE.Vector3(),
+          pos: new THREE.Vector3()
+        });
+      }
+    }
+
+    function renderLegend() {
+      const legend = document.getElementById("legend");
+      legend.innerHTML = assemblyMode === "idea"
+        ? `<span class="legend-item" style="color:#38bdf8;font-weight:600;">Westminster AIE Council: AIE-01 to AIE-12 (Left Bench) vs. AIE-13 to AIE-24 (Right Bench) • Votes /24</span>`
+        : BLOCS.map(b => `<span class="legend-item"><span class="dot" style="background:${b.color}"></span>${b.code} (${b.count})</span>`).join("");
+    }
+
+    // --- THREE.JS SETUP ---
+    const wrap = document.getElementById("canvasWrap");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x070b14, 0.018);
+    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 100);
+    camera.position.copy(AIE_CAM_POS);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minDistance = 4;
+    controls.maxDistance = 30;
+    controls.target.copy(AIE_TARGET);
+    controls.addEventListener("start", () => { flyActive = false; });
+
+    scene.add(new THREE.AmbientLight(0xcbd5e1, 0.65));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(6, 18, 12);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x38bdf8, 1.4, 30);
+    rimLight.position.set(0, 4, -8);
+    scene.add(rimLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(16, 64),
+      new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.75, metalness: 0.2 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const apeRingsGroup = new THREE.Group();
+    ROWS.forEach((row) => {
+      const arcGeom = new THREE.RingGeometry(row.radius - 0.85, row.radius + 0.85, 48, 1, 0, Math.PI);
+      const ring = new THREE.Mesh(arcGeom, new THREE.MeshStandardMaterial({
+        color: 0x162032, side: THREE.DoubleSide, roughness: 0.7, metalness: 0.25
+      }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.rotation.z = Math.PI;
+      ring.position.y = row.y - 0.28;
+      apeRingsGroup.add(ring);
+    });
+    scene.add(apeRingsGroup);
+
+    const westminsterGroup = new THREE.Group();
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 });
+    const leftBench = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 11.4), benchMat);
+    leftBench.position.set(-4.1, 0.21, 0);
+    const rightBench = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 11.4), benchMat);
+    rightBench.position.set(4.1, 0.21, 0);
+    const centerAisle = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 12.2),
+      new THREE.MeshStandardMaterial({ color: 0x172554, roughness: 0.85 })
+    );
+    centerAisle.rotation.x = -Math.PI / 2;
+    centerAisle.position.set(0, 0.02, 0);
+    westminsterGroup.add(leftBench, rightBench, centerAisle);
+    scene.add(westminsterGroup);
+
+    const founderPos = new THREE.Vector3(0, 0.55, 6.8);
+    const well = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.3, 0.55, 32),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0c4a6e, emissiveIntensity: 0.5 })
+    );
+    well.position.set(0, 0.275, 6.8);
+    scene.add(well);
+
+    const wellRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.22, 0.06, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    wellRing.rotation.x = Math.PI / 2;
+    wellRing.position.set(0, 0.56, 6.8);
+    scene.add(wellRing);
+
+    const dais = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.9, 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x78350f, emissiveIntensity: 0.25 })
+    );
+    dais.position.set(0, 0.55, -7.2);
+    scene.add(dais);
+
+    const beamMat = new THREE.LineBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 });
+    const beamGeom = new THREE.BufferGeometry().setFromPoints([founderPos, founderPos]);
+    const beamLine = new THREE.Line(beamGeom, beamMat);
+    beamLine.visible = false;
+    scene.add(beamLine);
+
+    const podGeom = new THREE.CylinderGeometry(0.32, 0.38, 0.56, 18);
+    let mIdx = 0;
+    ROWS.forEach((row) => {
+      for (let i = 0; i < row.count; i++) {
+        const m = members[mIdx++];
+        if (!m) break;
+        const angle = Math.PI + (i / (row.count - 1)) * Math.PI;
+        const x = row.radius * Math.cos(angle);
+        const z = row.radius * Math.sin(angle);
+        m.apePos.set(x, row.y, z);
+        m.pos.set(x, row.y + 0.28, z);
+
+        const mesh = new THREE.Mesh(podGeom, new THREE.MeshStandardMaterial({
+          color: new THREE.Color(m.color), roughness: 0.35, metalness: 0.2,
+          emissive: new THREE.Color(m.color), emissiveIntensity: 0.15
+        }));
+        mesh.position.copy(m.apePos);
+        mesh.userData = { member: m, index: mIdx - 1 };
+        scene.add(mesh);
+        seatMeshes.push(mesh);
+      }
+    });
+
+    function applyChamberLayout() {
+      const isIdea = assemblyMode === "idea";
+      apeRingsGroup.visible = !isIdea;
+      westminsterGroup.visible = isIdea;
+
+      if (isIdea) {
+        dais.position.set(0, 0.55, -7.2);
+        well.position.set(0, 0.275, 6.8);
+        wellRing.position.set(0, 0.56, 6.8);
+        founderPos.set(0, 0.55, 6.8);
+
+        seatMeshes.forEach((mesh, idx) => {
+          if (idx < AIE_COUNCIL.length) {
+            mesh.visible = true;
+            const isLeft = idx < 12;
+            const slot = isLeft ? idx : idx - 12;
+            const row = Math.floor(slot / 6);
+            const col = slot % 6;
+            const x = isLeft ? (-3.45 - row * 1.15) : (3.45 + row * 1.15);
+            const z = -4.2 + col * 1.7;
+            const y = 0.72 + row * 0.28;
+            mesh.position.set(x, y, z);
+            mesh.userData.member.pos.set(x, y + 0.28, z);
+            const c = new THREE.Color(AIE_COUNCIL[idx].color);
+            mesh.material.color.copy(c);
+            mesh.material.emissive.copy(c);
+          } else {
+            mesh.visible = false;
+          }
+          mesh.material.emissiveIntensity = 0.15;
+          mesh.scale.set(1, 1, 1);
+        });
+      } else {
+        dais.position.set(0, 0.45, 3.8);
+        well.position.set(0, 0.275, 0.4);
+        wellRing.position.set(0, 0.56, 0.4);
+        founderPos.set(0, 0.55, 0.4);
+
+        seatMeshes.forEach((mesh) => {
+          mesh.visible = true;
+          const m = mesh.userData.member;
+          mesh.position.copy(m.apePos);
+          m.pos.set(m.apePos.x, m.apePos.y + 0.28, m.apePos.z);
+          const c = new THREE.Color(m.color);
+          mesh.material.color.copy(c);
+          mesh.material.emissive.copy(c);
+          mesh.material.emissiveIntensity = 0.15;
+          mesh.scale.set(1, 1, 1);
+        });
+      }
+      flyCameraToOverview();
+    }
+
+    let activeMesh = null;
+    function selectSeat(mesh, shouldSpeak = false) {
+      if (activeMesh) {
+        activeMesh.scale.set(1, 1, 1);
+        activeMesh.material.emissiveIntensity = 0.15;
+      }
+      activeMesh = mesh;
+      mesh.scale.set(1.28, 1.45, 1.28);
+      mesh.material.emissiveIntensity = 0.7;
+
+      const idx = mesh.userData.index;
+      const m = mesh.userData.member;
+      const inspector = document.getElementById("seatInspector");
+
+      if (assemblyMode === "idea" && idx < AIE_COUNCIL.length) {
+        const sp = AIE_COUNCIL[idx];
+        const benchSide = idx < 12 ? "Left Bench" : "Right Bench";
+        inspector.innerHTML =
+          `<strong>${sp.id} • ${sp.member}</strong> (${benchSide})<br>` +
+          `<span style="color:#38bdf8;">Department:</span> ${sp.dept} [${sp.code}]<br>` +
+          `<span style="color:#94a3b8;">Expertise: ${sp.bio}</span>`;
+        if (shouldSpeak) {
+          speak(`${sp.id}, ${sp.member}, specialist in ${sp.dept}.`, sp.code);
+        }
+      } else {
+        inspector.innerHTML =
+          `<strong>${m.id}</strong> — ${m.blocName}<br>` +
+          `<span style="color:#94a3b8;">${m.role}</span>`;
+        if (shouldSpeak) {
+          speak(`${m.id}, ${m.blocName}.`, m.bloc);
+        }
+      }
+
+      beamGeom.setFromPoints([m.pos, founderPos]);
+      beamLine.visible = true;
+      const offsetDir = new THREE.Vector3(m.pos.x, 0, m.pos.z - founderPos.z).normalize();
+      desiredCamPos.copy(m.pos).addScaledVector(offsetDir, 4.8);
+      desiredCamPos.y += 2.5;
+      desiredTarget.copy(m.pos).lerp(founderPos, 0.35);
+      flyActive = true;
+    }
+
+    function flyCameraToOverview() {
+      desiredCamPos.copy(assemblyMode === "idea" ? AIE_CAM_POS : APE_CAM_POS);
+      desiredTarget.copy(assemblyMode === "idea" ? AIE_TARGET : APE_TARGET);
+      flyActive = true;
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(seatMeshes.filter(s => s.visible));
+      if (hits.length > 0) selectSeat(hits[0].object, true);
+    });
+
+    window.addEventListener("resize", () => {
+      if (!wrap.clientWidth || !wrap.clientHeight) return;
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (flyActive) {
+        camera.position.lerp(desiredCamPos, 0.065);
+        controls.target.lerp(desiredTarget, 0.065);
+        if (camera.position.distanceTo(desiredCamPos) < 0.06 && controls.target.distanceTo(desiredTarget) < 0.06) {
+          flyActive = false;
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- VOICE OUTPUT & AUTOMATED ROLL-CALL SWEEP ---
+    function speak(text, blocCode = null, onEnd = null) {
+      if (!voiceEnabled || typeof window.speechSynthesis !== "object") {
+        if (onEnd) setTimeout(onEnd, 1800);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const profile = (blocCode && VOICE_PROFILES[blocCode]) || { pitch: 0.96, rate: 1.0 };
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.pitch = profile.pitch;
+      utter.rate = profile.rate;
+      if (onEnd) utter.onend = onEnd;
+      utter.onerror = () => { if (onEnd) onEnd(); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    document.getElementById("voiceToggleBtn").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.textContent = `Voice Out: ${voiceEnabled ? "ON" : "OFF"}`;
+      if (!voiceEnabled && typeof window.speechSynthesis === "object") window.speechSynthesis.cancel();
+    });
+
+    let sweepToken = 0;
+    function stopRollCallSweep() {
+      sweepToken += 1;
+      document.querySelectorAll(".q-card.sweeping").forEach(el => el.classList.remove("sweeping"));
+    }
+
+    function findSeatMeshForQuestion(qText, fallbackIdx) {
+      const visible = seatMeshes.filter(s => s.visible);
+      if (assemblyMode === "idea") {
+        const aieMatch = qText.match(/AIE-(\d{2})/i);
+        if (aieMatch) {
+          const i = parseInt(aieMatch[1], 10) - 1;
+          if (i >= 0 && i < AIE_COUNCIL.length) return seatMeshes[i];
+        }
+      } else {
+        for (const b of BLOCS) {
+          if (new RegExp(`\\b${b.code}\\b`, "i").test(qText)) {
+            const match = visible.find(m => m.userData.member.bloc === b.code);
+            if (match) return match;
+          }
+        }
+      }
+      return visible[fallbackIdx % Math.max(1, visible.length)] || null;
+    }
+
+    function runRollCallSweep(questions) {
+      stopRollCallSweep();
+      const myToken = sweepToken;
+      const cards = Array.from(document.querySelectorAll(".q-card"));
+      let step = 0;
+
+      function next() {
+        if (myToken !== sweepToken) return;
+        document.querySelectorAll(".q-card.sweeping").forEach(el => el.classList.remove("sweeping"));
+        if (step >= questions.length) {
+          flyCameraToOverview();
+          statusPill.textContent = `Phase 2 • Answer ${questions.length} Question Cards`;
+          return;
+        }
+        const q = questions[step];
+        const card = cards[step];
+        if (card) {
+          card.classList.add("sweeping");
+          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+        const mesh = findSeatMeshForQuestion(q, step);
+        const blocCode = mesh?.userData?.member?.bloc || null;
+        if (mesh) selectSeat(mesh, false);
+
+        const cleanSpoken = q.replace(/\[[^\]]*\]/g, "").trim();
+        statusPill.textContent = `Roll-Call Sweep • Question ${step + 1}/${questions.length}`;
+        step += 1;
+
+        speak(`Question ${step}. ${cleanSpoken}`, blocCode, () => {
+          setTimeout(next, 550);
+        });
+      }
+      next();
+    }
+
+    document.getElementById("replaySweepBtn").addEventListener("click", () => {
+      if (currentQuestionsList.length > 0) runRollCallSweep(currentQuestionsList);
+    });
+
+    // --- MIC INPUT HELPER ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function wireMicButton(btn, input, status, idleLabel) {
+      if (!SpeechRecognition) {
+        btn.disabled = true;
+        btn.textContent = "Mic N/A";
+        return;
+      }
+      let rec = null, listening = false, base = "";
+      rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "en-IN";
+      rec.onstart = () => {
+        listening = true;
+        base = input.value.trim();
+        if (base) base += " ";
+        btn.classList.add("listening");
+        btn.textContent = "⏹ Stop";
+        if (status) status.textContent = "Listening...";
+      };
+      rec.onresult = (ev) => {
+        let f = "", im = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) f += t + " ";
+          else im += t;
+        }
+        input.value = (base + f + im).trimStart();
+      };
+      rec.onerror = (e) => { if (status) status.textContent = `Mic error: ${e.error}`; };
+      rec.onend = () => {
+        listening = false;
+        btn.classList.remove("listening");
+        btn.textContent = idleLabel;
+        if (status) status.textContent = "Voice captured.";
+      };
+      btn.addEventListener("click", () => {
+        if (listening) rec.stop();
+        else {
+          stopRollCallSweep();
+          if (typeof window.speechSynthesis === "object") window.speechSynthesis.cancel();
+          try { rec.start(); } catch { rec.stop(); }
+        }
+      });
+    }
+
+    wireMicButton(
+      document.getElementById("micPitchBtn"),
+      document.getElementById("pitchInput"),
+      document.getElementById("micPitchStatus"),
+      "🎤 Speak Pitch"
+    );
+
+    // --- PER-QUESTION ANSWER CARDS ---
+    let currentQuestionsList = [];
+
+    function parseQuestionsFromReply(replyText) {
+      const lines = replyText.split("\n").map(l => l.trim()).filter(Boolean);
+      const qLines = lines.filter(l => /^(\•|\-|\*|\d+[\.\)])\s+/.test(l) || l.includes("?"));
+      if (qLines.length > 0) {
+        return qLines.map(l => l.replace(/^(\•|\-|\*|\d+[\.\)])\s+/, "").trim()).slice(0, 6);
+      }
+      return [replyText.trim()];
+    }
+
+    function renderQuestionCards(questions) {
+      currentQuestionsList = questions;
+      const wrapEl = document.getElementById("questionCardsWrap");
+      wrapEl.innerHTML = "";
+
+      questions.forEach((qText, idx) => {
+        const card = document.createElement("div");
+        card.className = "q-card";
+
+        const head = document.createElement("div");
+        head.className = "q-card-head";
+
+        const textDiv = document.createElement("div");
+        textDiv.className = "q-text";
+        textDiv.innerHTML = `<span class="q-tag">Q${idx + 1}:</span>${qText.replace(/</g, "&lt;").replace(/>/g, "&gt;")}`;
+
+        const micBtn = document.createElement("button");
+        micBtn.type = "button";
+        micBtn.className = "btn-mic";
+        micBtn.textContent = "🎤 Speak";
+
+        head.appendChild(textDiv);
+        head.appendChild(micBtn);
+
+        const textarea = document.createElement("textarea");
+        textarea.className = "q-answer-input";
+        textarea.dataset.qIndex = String(idx);
+        textarea.placeholder = `Type or speak your answer to Q${idx + 1}...`;
+
+        const status = document.createElement("div");
+        status.className = "q-mic-status";
+
+        card.appendChild(head);
+        card.appendChild(textarea);
+        card.appendChild(status);
+        wrapEl.appendChild(card);
+
+        wireMicButton(micBtn, textarea, status, "🎤 Speak");
+      });
+    }
+
+    // --- SAVED SESSIONS HISTORY (localStorage) ---
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); }
+      catch { return []; }
+    }
+    function saveSessionToHistory(entry) {
+      const all = loadHistory();
+      all.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(all.slice(0, 25)));
+      renderHistory();
+    }
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderHistory() {
+      const all = loadHistory();
+      const listEl = document.getElementById("historyList");
+      document.getElementById("historyCount").textContent = `${all.length} saved`;
+      if (all.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.72rem;color:#94a3b8;">Completed votes are automatically saved here.</div>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      all.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        meta.innerHTML = `<strong>${item.startup} — ${item.mode.toUpperCase()} (${item.ayes}/${item.total})</strong><span>${item.date} • ${item.region}</span>`;
+
+        const actions = document.createElement("div");
+        actions.className = "history-actions";
+
+        const dl = document.createElement("button");
+        dl.className = "btn-secondary";
+        dl.textContent = "⬇";
+        dl.title = "Download .txt transcript";
+        dl.addEventListener("click", () => {
+          downloadTextFile(`${item.startup.replace(/[^a-z0-9]+/gi, "_")}_${item.mode}_${item.date}.txt`, item.transcript);
+        });
+
+        const del = document.createElement("button");
+        del.className = "btn-secondary";
+        del.textContent = "✕";
+        del.title = "Delete saved session";
+        del.addEventListener("click", () => {
+          const updated = loadHistory();
+          updated.splice(idx, 1);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+          renderHistory();
+        });
+
+        actions.appendChild(dl);
+        actions.appendChild(del);
+        row.appendChild(meta);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+      });
+    }
+
+    // --- TWO-PHASE STATE MACHINE ---
+    let conversationHistory = [];
+    let latestQuestionsText = "";
+    let lastIdeaSummary = "";
+    let lastRegion = "India (National)";
+    let phase1Done = false;
+    let phase2Answers = 0;
+    let finalVoteDone = false;
+    let countdownTimer = null;
+
+    const modeToggleBtn = document.getElementById("modeToggleBtn");
+    const locationWrap = document.getElementById("locationWrap");
+    const pitchInput = document.getElementById("pitchInput");
+    const startPhase1Btn = document.getElementById("startPhase1Btn");
+    const sendAnswerBtn = document.getElementById("sendAnswerBtn");
+    const extendTimeBtn = document.getElementById("extendTimeBtn");
+    const replaySweepBtn = document.getElementById("replaySweepBtn");
+    const voteBtn = document.getElementById("voteBtn");
+    const promoteWrap = document.getElementById("promoteWrap");
+    const promoteBtn = document.getElementById("promoteBtn");
+    const emailBtn = document.getElementById("emailBtn");
+    const phase2Box = document.getElementById("phase2Box");
+    const statusPill = document.getElementById("statusPill");
+    const logBox = document.getElementById("logBox");
+    const timerBanner = document.getElementById("timerBanner");
+    const timerCountdown = document.getElementById("timerCountdown");
+
+    function getTotalSeats() { return assemblyMode === "idea" ? 24 : 100; }
+    function getSelectedRegion() {
+      const custom = document.getElementById("customLocation").value.trim();
+      return custom || document.getElementById("targetLocation").value || "Global";
+    }
+    function setTally(aye, nay, pending) {
+      document.getElementById("ayeCount").textContent = aye;
+      document.getElementById("nayCount").textContent = nay;
+      document.getElementById("absCount").textContent = pending;
+    }
+    function updatePhaseBar() {
+      document.getElementById("stepP1").className = "phase-step " + (phase1Done ? "done" : "active");
+      document.getElementById("stepP2").className = "phase-step " + (finalVoteDone || phase2Answers > 0 ? "done" : (phase1Done ? "active" : ""));
+      document.getElementById("stepVote").className = "phase-step " + (finalVoteDone ? "done" : (phase1Done && phase2Answers > 0 ? "active" : ""));
+    }
+    function appendLog(title, body) {
+      logBox.textContent += (logBox.textContent ? "\n\n" : "") + `=== ${title} ===\n${body}`;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function syncModeUI() {
+      const isIdea = assemblyMode === "idea";
+      modeToggleBtn.textContent = isIdea ? "Mode: AIE (Westminster 24)" : "Mode: APE (100 MPEs)";
+      modeToggleBtn.style.color = isIdea ? "#38bdf8" : "#a3e635";
+      modeToggleBtn.style.borderColor = isIdea ? "#0284c7" : "#4d7c0f";
+      document.getElementById("headerTitle").innerHTML = isIdea
+        ? `<span>AIE</span> — Westminster Idea Council (24 Named Specialists)`
+        : `<span>APE</span> — Assembly of Pitch Evaluation (100 MPEs)`;
+      document.getElementById("overlayHint").textContent = isIdea
+        ? "Westminster AIE • Click any seat (AIE-01 to AIE-24) for name & department"
+        : "APE Hemicycle • 100 MPEs • Drag to orbit • Click any seat";
+      locationWrap.style.display = isIdea ? "block" : "none";
+      document.getElementById("inputLabel").innerHTML = isIdea
+        ? `<strong>Phase 1:</strong> Introduction / Raw Idea Summary`
+        : `<strong>Phase 1:</strong> Introduction / Pitch Summary`;
+      document.getElementById("ayeLabel").textContent = isIdea ? "APPROVE (/24)" : "AYE (/100)";
+      document.getElementById("nayLabel").textContent = isIdea ? "REVISE (/24)" : "NAY (/100)";
+      renderLegend();
+      resetSession();
+    }
+
+    modeToggleBtn.addEventListener("click", () => {
+      assemblyMode = assemblyMode === "pitch" ? "idea" : "pitch";
+      syncModeUI();
+    });
+
+    promoteBtn.addEventListener("click", () => {
+      const carriedText = lastIdeaSummary
+        ? `[Promoted from AIE • Target Region: ${lastRegion}]\n${lastIdeaSummary}`
+        : "";
+      assemblyMode = "pitch";
+      syncModeUI();
+      pitchInput.value = carriedText;
+      statusPill.textContent = "Promoted from AIE • Refine & Start APE Phase 1";
+      speak("Idea promoted to the 100-member APE Parliament. Add your pitch details and begin Phase one.");
+    });
+
+    function resetSession() {
+      stopRollCallSweep();
+      if (countdownTimer) clearInterval(countdownTimer);
+      timerBanner.style.display = "none";
+      promoteWrap.style.display = "none";
+      conversationHistory = [];
+      latestQuestionsText = "";
+      currentQuestionsList = [];
+      phase1Done = false;
+      phase2Answers = 0;
+      finalVoteDone = false;
+
+      applyChamberLayout();
+      beamLine.visible = false;
+      activeMesh = null;
+      setTally(0, 0, getTotalSeats());
+
+      pitchInput.value = "";
+      pitchInput.disabled = false;
+      startPhase1Btn.disabled = false;
+      document.getElementById("questionCardsWrap").innerHTML =
+        `<div style="font-size:0.75rem;color:#94a3b8;padding:4px 2px;">Questions will appear here as separate answer cards after Phase 1.</div>`;
+      sendAnswerBtn.disabled = true;
+      extendTimeBtn.disabled = true;
+      replaySweepBtn.disabled = true;
+      phase2Box.classList.add("locked");
+
+      voteBtn.disabled = true;
+      voteBtn.textContent = "Speaker: Call Final Vote (Locked)";
+      emailBtn.disabled = true;
+      updatePhaseBar();
+
+      document.getElementById("seatInspector").textContent =
+        "Click any 3D seat to inspect the member's ID, name, department, and expertise.";
+      statusPill.textContent = `Phase 1 • Introduction (${getTotalSeats()} seats)`;
+      logBox.textContent = assemblyMode === "idea"
+        ? `AIE Westminster Council seated (AIE-01 to AIE-24). Target region: ${getSelectedRegion()}.`
+        : `APE Parliament seated (100 MPEs). Complete Phase 1 and Phase 2 before the Speaker calls the final vote.`;
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", resetSession);
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+        reader.onerror = () => reject(new Error("Could not read PDF."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function getSystemPrompt(isFinalVote = false) {
+      if (assemblyMode === "idea") {
+        const region = getSelectedRegion();
+        const list = AIE_COUNCIL.map(c => `${c.id} ${c.member} (${c.dept})`).join(", ");
+        if (isFinalVote) {
+          return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}) for region "${region}". Weigh Phase 1 and all Phase 2 Q&A answers. Output the exact tally out of 24: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 24) plus a 2-sentence verdict.`;
+        }
+        return `You are Chief Chairperson Yuvasankar Rajan P V heading the 24-member AIE Westminster Council (${list}). Evaluate strictly for target region "${region}". Output exactly 3 numbered questions, each attributed to a real council member (e.g. "1. [AIE-03 Adv. Raghavendra Rao - Regulatory] ...?"). Do NOT call the final vote yet.`;
+      }
+      if (isFinalVote) {
+        return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Weigh Phase 1 and all Phase 2 Q&A answers. Output VOTE: AYE=<num>, NAY=<num> (summing strictly to 100) plus a 2-sentence verdict.`;
+      }
+      return `You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. Output exactly 3 numbered cross-examination questions (FIN, TEC, MKT) with one question per line. Do NOT call the final vote yet.`;
+    }
+
+    async function callGemini(apiKey, isFinalVote = false) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: getSystemPrompt(isFinalVote) }] },
+          contents: conversationHistory
+        })
+      });
+      if (!res.ok) throw new Error(`API Error ${res.status}`);
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response returned.";
+    }
+
+    // --- PHASE 1 ---
+    startPhase1Btn.addEventListener("click", async () => {
+      const text = pitchInput.value.trim();
+      const pdfFile = document.getElementById("pdfUpload").files?.[0] || null;
+      if (!text && !pdfFile) {
+        statusPill.textContent = "Enter or speak your Phase 1 intro";
+        return;
+      }
+
+      if (assemblyMode === "idea") {
+        lastIdeaSummary = text;
+        lastRegion = getSelectedRegion();
+      }
+
+      startPhase1Btn.disabled = true;
+      pitchInput.disabled = true;
+      logBox.textContent = "";
+      appendLog("Phase 1 — Founder Introduction", text || `[PDF: ${pdfFile?.name}]`);
+
+      const userParts = [{ text: `Startup: ${currentProfile?.startupName}\nRegion: ${getSelectedRegion()}\nPhase 1 Introduction:\n${text}` }];
+      if (pdfFile) {
+        const b64 = await fileToBase64(pdfFile);
+        userParts.push({ inline_data: { mime_type: "application/pdf", data: b64 } });
+      }
+      conversationHistory.push({ role: "user", parts: userParts });
+
+      const apiKey = document.getElementById("apiKey").value.trim();
+      let reply = "";
+      try {
+        if (apiKey) {
+          reply = await callGemini(apiKey, false);
+        } else if (assemblyMode === "idea") {
+          const region = getSelectedRegion();
+          reply =
+            `1. [AIE-03 Adv. Raghavendra Rao — Regulatory] What specific local licensing, GST, or compliance applies to your idea in ${region}?\n` +
+            `2. [AIE-14 Deepak Agarwal — Payments & FinTech] What entry price and payment method (e.g., UPI, subscription, COD) will customers in ${region} accept first?\n` +
+            `3. [AIE-05 Dr. Ananya Sharma — Culture & Behavior] Why will local users in ${region} switch from their current habit to your solution?`;
+        } else {
+          reply =
+            `1. [FIN-04 Finance] What is your 12-month burn rate and customer payback period in INR?\n` +
+            `2. [TEC-02 Tech] How does performance hold up on budget phones or weak connectivity?\n` +
+            `3. [MKT-07 Market] How do you acquire your first 1,000 paying users without heavy ad spend?`;
+        }
+      } catch (err) {
+        reply =
+          `1. [FIN] Clarify your unit economics and pricing model.\n` +
+          `2. [REG] Verify compliance requirements for ${getSelectedRegion()}.\n` +
+          `3. [MKT] Explain how you will acquire your first 1,000 users.`;
+      }
+
+      latestQuestionsText = reply;
+      conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+      appendLog("Phase 1 — Assembly Questions", reply);
+
+      const parsed = parseQuestionsFromReply(reply);
+      renderQuestionCards(parsed);
+
+      phase1Done = true;
+      phase2Box.classList.remove("locked");
+      sendAnswerBtn.disabled = false;
+      extendTimeBtn.disabled = false;
+      replaySweepBtn.disabled = false;
+      emailBtn.disabled = false;
+      updatePhaseBar();
+
+      // Trigger automated 3D camera roll-call sweep
+      runRollCallSweep(parsed);
+    });
+
+    // --- EXTENDED TIME (+60s) ---
+    extendTimeBtn.addEventListener("click", () => {
+      if (countdownTimer) clearInterval(countdownTimer);
+      timerBanner.style.display = "flex";
+      let rem = 60;
+      timerCountdown.textContent = "01:00";
+      countdownTimer = setInterval(() => {
+        rem -= 1;
+        timerCountdown.textContent = `00:${String(rem).padStart(2, "0")}`;
+        if (rem <= 0) {
+          clearInterval(countdownTimer);
+          timerBanner.style.display = "none";
+          speak("Extended time is complete. Please submit your answers.");
+        }
+      }, 1000);
+    });
+
+    // --- PHASE 2: SUBMIT ALL ANSWERS ---
+    sendAnswerBtn.addEventListener("click", async () => {
+      stopRollCallSweep();
+      const inputs = Array.from(document.querySelectorAll(".q-answer-input"));
+      const pairs = inputs.map((el, i) => ({
+        q: currentQuestionsList[i] || `Q${i + 1}`,
+        a: el.value.trim()
+      }));
+
+      if (!pairs.some(p => p.a.length > 0)) {
+        statusPill.textContent = "Answer at least one question card";
+        return;
+      }
+
+      const formatted = pairs
+        .map((p, i) => `Q${i + 1}: ${p.q}\nA${i + 1}: ${p.a || "(Skipped)"}`)
+        .join("\n\n");
+
+      phase2Answers += 1;
+      appendLog(`Phase 2 — Answers Submitted (Round ${phase2Answers})`, formatted);
+      conversationHistory.push({ role: "user", parts: [{ text: `Phase 2 Founder Answers (Round ${phase2Answers}):\n\n${formatted}` }] });
+      sendAnswerBtn.disabled = true;
+
+      const apiKey = document.getElementById("apiKey").value.trim();
+      let reply = "";
+      try {
+        if (apiKey) {
+          reply = await callGemini(apiKey, false);
+        } else {
+          reply = `[DEMO — Follow-Up Recorded]\nAll answers have been logged on the floor. You may revise answers or the Speaker may now call the Final Vote out of ${getTotalSeats()}.`;
+        }
+      } catch (err) {
+        reply = `[Fallback after ${err.message}]\nAnswers logged. Speaker may proceed to Final Vote.`;
+      }
+
+      latestQuestionsText += `\n\n--- Round ${phase2Answers} Answers ---\n${formatted}\n\n${reply}`;
+      conversationHistory.push({ role: "model", parts: [{ text: reply }] });
+      appendLog("Phase 2 — Assembly Response", reply);
+
+      sendAnswerBtn.disabled = false;
+      voteBtn.disabled = false;
+      voteBtn.textContent = `Speaker: Call Final Vote (/${getTotalSeats()})`;
+      updatePhaseBar();
+      statusPill.textContent = `Both Phases Done • Speaker Can Vote`;
+      speak("All answers recorded. The Chief Speaker may now call the final vote.");
+    });
+
+    // --- SPEAKER-ONLY FINAL VOTE (/24 IN AIE, /100 IN APE) ---
+    voteBtn.addEventListener("click", async () => {
+      if (!phase1Done || phase2Answers === 0) return;
+      stopRollCallSweep();
+      const total = getTotalSeats();
+      voteBtn.disabled = true;
+      sendAnswerBtn.disabled = true;
+      extendTimeBtn.disabled = true;
+      statusPill.textContent = `Calling Final Vote (/${total})...`;
+
+      conversationHistory.push({
+        role: "user",
+        parts: [{ text: `SPEAKER CALLS FINAL VOTE. Weigh Phase 1 and Phase 2 answers. Output VOTE: AYE=<num>, NAY=<num> summing strictly to ${total}.` }]
+      });
+
+      const apiKey = document.getElementById("apiKey").value.trim();
+      let ayes = assemblyMode === "idea" ? 18 : 68;
+      let reply = "";
+      try {
+        if (apiKey) {
+          reply = await callGemini(apiKey, true);
+          const m = reply.match(/AYE=(\d+).*?NAY=(\d+)/i);
+          if (m) ayes = Math.min(total, Math.max(0, parseInt(m[1], 10)));
+        } else {
+          ayes = assemblyMode === "idea"
+            ? Math.floor(14 + Math.random() * 9)
+            : Math.floor(56 + Math.random() * 28);
+          const nays = total - ayes;
+          const threshold = assemblyMode === "idea" ? 13 : 51;
+          reply = `[DEMO FINAL VOTE — Out of ${total}]\nVOTE: AYE=${ayes}, NAY=${nays}\n` +
+            `Speaker Verdict: ${ayes >= threshold ? "APPROVED." : "REFERRED for revision."}`;
+        }
+      } catch (err) {
+        reply = `[Fallback after ${err.message}]\nVOTE: AYE=${ayes}, NAY=${total - ayes}`;
+      }
+
+      const nays = total - ayes;
+      const visibleSeats = seatMeshes.filter(s => s.visible);
+      const shuffled = [...visibleSeats].sort(() => Math.random() - 0.5);
+      shuffled.forEach((mesh, i) => {
+        const hex = i < ayes ? 0x10b981 : 0xef4444;
+        mesh.material.color.setHex(hex);
+        mesh.material.emissive.setHex(hex);
+      });
+
+      setTally(ayes, nays, 0);
+      finalVoteDone = true;
+      updatePhaseBar();
+      flyCameraToOverview();
+      appendLog(`FINAL ROLL CALL VOTE (/${total})`, reply);
+      statusPill.textContent = `Final Vote • ${ayes}/${total} Approved`;
+
+      // Show Promote to APE button if AIE idea passed
+      const threshold = assemblyMode === "idea" ? 13 : 51;
+      if (assemblyMode === "idea" && ayes >= threshold) {
+        promoteWrap.style.display = "flex";
+      }
+
+      // Save to localStorage history
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const header =
+        `AIE / APE Session Transcript\n` +
+        `Startup: ${currentProfile?.startupName || "N/A"}\n` +
+        `Founder: ${currentProfile?.founderName || "N/A"} (${currentProfile?.founderEmail || "N/A"})\n` +
+        `Assembly: ${assemblyMode === "idea" ? "AIE Westminster (24 Named Specialists)" : "APE Hemicycle (100 MPEs)"}\n` +
+        `Region: ${getSelectedRegion()}\n` +
+        `Date: ${dateStr}\n` +
+        `Final Tally: ${ayes} / ${total}\n` +
+        `============================================================\n\n`;
+      saveSessionToHistory({
+        startup: currentProfile?.startupName || "Session",
+        mode: assemblyMode,
+        ayes,
+        total,
+        region: getSelectedRegion(),
+        date: dateStr,
+        transcript: header + logBox.textContent
+      });
+
+      speak(`Final vote complete. ${ayes} approve and ${nays} revise out of ${total}.`);
+    });
+
+    // --- EMAIL & EXPORT ---
+    emailBtn.addEventListener("click", () => {
+      if (!currentProfile || !latestQuestionsText) return;
+      const to = encodeURIComponent(currentProfile.founderEmail);
+      const cc = currentProfile.cofounderEmail ? `&cc=${encodeURIComponent(currentProfile.cofounderEmail)}` : "";
+      const label = assemblyMode === "idea" ? "AIE Idea Council (24 Seats)" : "APE Pitch Parliament (100 MPEs)";
+      const subject = encodeURIComponent(`${label} — ${currentProfile.startupName}`);
+      const body = encodeURIComponent(`Hello ${currentProfile.founderName},\n\n${latestQuestionsText}\n\n— Yuvasankar Rajan P V`);
+      window.location.href = `mailto:${to}?subject=${subject}${cc}&body=${body}`;
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const startup = (currentProfile?.startupName || "Session").replace(/[^a-z0-9]+/gi, "_");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const total = getTotalSeats();
+      const header =
+        `AIE / APE Session Transcript\n` +
+        `Startup: ${currentProfile?.startupName || "N/A"}\n` +
+        `Founder: ${currentProfile?.founderName || "N/A"} (${currentProfile?.founderEmail || "N/A"})\n` +
+        `Assembly: ${assemblyMode === "idea" ? "AIE Westminster (24 Named Specialists)" : "APE Hemicycle (100 MPEs)"}\n` +
+        `Date: ${dateStr}\n` +
+        `Final Tally: ${document.getElementById("ayeCount").textContent} / ${total}\n` +
+        `============================================================\n\n`;
+      downloadTextFile(`${startup}_${assemblyMode}_${dateStr}.txt`, header + logBox.textContent);
+    });
+  </script>
+</body>
+</html>
+YPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
