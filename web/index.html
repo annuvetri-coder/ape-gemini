@@ -328,7 +328,7 @@
     <div class="auth-card">
       <div>
         <h1><span>AIE &amp; APE</span> — Dual Assembly</h1>
-        <p class="auth-sub">Sign up or log in once to validate your raw idea for any region in the <strong>24-seat AIE Council</strong>, then pitch your refined deck to the <strong>100-MPE APE Parliament</strong>.</p>
+        <p class="auth-sub">Sign up or log in once to validate your raw idea in the <strong>24-seat AIE Westminster Council</strong> (12 vs. 12), then pitch your refined deck to the <strong>100-MPE APE Parliament</strong>.</p>
       </div>
 
       <div class="auth-tabs">
@@ -374,7 +374,7 @@
     </div>
   </section>
 
-  <!-- 2. MAIN 3D PARLIAMENTARY CHAMBER -->
+  <!-- 2. MAIN 3D CHAMBER -->
   <div id="appShell">
     <header>
       <div>
@@ -392,7 +392,7 @@
     <main>
       <section class="chamber-card">
         <div id="canvasWrap">
-          <div class="overlay-hint">Drag to orbit • Scroll to zoom • Click any seat to fly camera &amp; inspect</div>
+          <div class="overlay-hint" id="overlayHint">APE Hemicycle • Drag to orbit • Scroll to zoom • Click any seat</div>
         </div>
         <div class="legend" id="legend"></div>
       </section>
@@ -406,7 +406,7 @@
         </div>
 
         <div id="locationWrap" style="display:none;">
-          <label for="targetLocation">Target Region / Market (AIE Council Lens)</label>
+          <label for="targetLocation">Target Region / Market (AIE Westminster Lens)</label>
           <select id="targetLocation">
             <option value="Global">Global</option>
             <option value="India (National)" selected>India (National)</option>
@@ -463,7 +463,7 @@
 
         <div>
           <label>Chamber Proceedings &amp; Transcript</label>
-          <div class="log-box" id="logBox">Welcome to the Dual Assembly. Use APE (100 MPEs) to defend a pitch deck, or toggle to AIE (24 Domain Specialists) to evaluate a raw idea for your chosen region.</div>
+          <div class="log-box" id="logBox">Welcome to the Dual Assembly. Use APE (100 MPEs semicircular) to defend a pitch deck, or toggle to AIE (24 Specialists, 12 vs. 12 Westminster layout) to evaluate a raw idea.</div>
         </div>
       </aside>
     </main>
@@ -575,7 +575,7 @@
       document.getElementById("authScreen").style.display = "flex";
     });
 
-    // --- BLOCS (APE: 100 MPEs) & COUNCIL (AIE: 24 Specialists) ---
+    // --- BLOCS (APE: 100 MPEs) & COUNCIL (AIE: 24 Westminster Specialists) ---
     const BLOCS = [
       { code: "FIN", name: "Finance & Unit Economics", color: "#f59e0b", count: 15, pitch: 0.78, rate: 0.96 },
       { code: "CON", name: "Consumers & Everyday Users", color: "#38bdf8", count: 15, pitch: 1.18, rate: 1.06 },
@@ -623,16 +623,18 @@
       { count: 32, radius: 11.9, y: 2.25 }
     ];
 
-    const DEFAULT_CAM_POS = new THREE.Vector3(0, 12.5, 16.5);
-    const DEFAULT_TARGET = new THREE.Vector3(0, 1.2, -2);
+    const APE_CAM_POS = new THREE.Vector3(0, 12.5, 16.5);
+    const APE_TARGET = new THREE.Vector3(0, 1.2, -2);
+    const AIE_CAM_POS = new THREE.Vector3(0, 9.5, 14.5);
+    const AIE_TARGET = new THREE.Vector3(0, 0.8, 0);
 
     let assemblyMode = "pitch"; // "pitch" | "idea"
     let voiceEnabled = true;
     const members = [];
     const seatMeshes = [];
     let flyActive = false;
-    const desiredCamPos = DEFAULT_CAM_POS.clone();
-    const desiredTarget = DEFAULT_TARGET.clone();
+    const desiredCamPos = APE_CAM_POS.clone();
+    const desiredTarget = APE_TARGET.clone();
 
     for (const bloc of BLOCS) {
       for (let i = 1; i <= bloc.count; i++) {
@@ -642,6 +644,7 @@
           blocName: bloc.name,
           color: bloc.color,
           role: `${bloc.name} Representative #${i}`,
+          apePos: new THREE.Vector3(),
           pos: new THREE.Vector3()
         });
       }
@@ -650,7 +653,7 @@
     function renderLegend() {
       const legend = document.getElementById("legend");
       if (assemblyMode === "idea") {
-        legend.innerHTML = `<span class="legend-item" style="color:#38bdf8;font-weight:600;">AIE Council: 24 Senior Domain Specialists (1 per Field)</span>`;
+        legend.innerHTML = `<span class="legend-item" style="color:#38bdf8;font-weight:600;">Westminster AIE Council: 12 Left Bench vs. 12 Right Bench • Chair at Back End • Founders at Front End</span>`;
       } else {
         legend.innerHTML = BLOCS.map(b =>
           `<span class="legend-item"><span class="dot" style="background:${b.color}"></span>${b.code} (${b.count})</span>`
@@ -665,7 +668,7 @@
     scene.fog = new THREE.FogExp2(0x070b14, 0.018);
 
     const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 100);
-    camera.position.copy(DEFAULT_CAM_POS);
+    camera.position.copy(APE_CAM_POS);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -677,7 +680,7 @@
     controls.maxPolarAngle = Math.PI / 2.08;
     controls.minDistance = 4;
     controls.maxDistance = 30;
-    controls.target.copy(DEFAULT_TARGET);
+    controls.target.copy(APE_TARGET);
     controls.addEventListener("start", () => { flyActive = false; });
 
     scene.add(new THREE.AmbientLight(0xcbd5e1, 0.65));
@@ -695,6 +698,8 @@
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
+    // Group 1: APE Semicircular Tiered Risers
+    const apeRingsGroup = new THREE.Group();
     ROWS.forEach((row) => {
       const arcGeom = new THREE.RingGeometry(row.radius - 0.85, row.radius + 0.85, 48, 1, 0, Math.PI);
       const ring = new THREE.Mesh(arcGeom, new THREE.MeshStandardMaterial({
@@ -703,9 +708,28 @@
       ring.rotation.x = -Math.PI / 2;
       ring.rotation.z = Math.PI;
       ring.position.y = row.y - 0.28;
-      scene.add(ring);
+      apeRingsGroup.add(ring);
     });
+    scene.add(apeRingsGroup);
 
+    // Group 2: AIE Westminster Benches & Central Aisle
+    const westminsterGroup = new THREE.Group();
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 });
+    const leftBench = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 11.4), benchMat);
+    leftBench.position.set(-4.1, 0.21, 0);
+    const rightBench = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.42, 11.4), benchMat);
+    rightBench.position.set(4.1, 0.21, 0);
+    const centerAisle = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 12.2),
+      new THREE.MeshStandardMaterial({ color: 0x172554, roughness: 0.85 })
+    );
+    centerAisle.rotation.x = -Math.PI / 2;
+    centerAisle.position.set(0, 0.02, 0);
+    westminsterGroup.add(leftBench, rightBench, centerAisle);
+    westminsterGroup.visible = false;
+    scene.add(westminsterGroup);
+
+    // Founder's Well / Standing Podium
     const founderPos = new THREE.Vector3(0, 0.55, 0.4);
     const well = new THREE.Mesh(
       new THREE.CylinderGeometry(1.15, 1.3, 0.55, 32),
@@ -722,6 +746,7 @@
     wellRing.position.set(0, 0.56, 0.4);
     scene.add(wellRing);
 
+    // Speaker / Chairperson Dais
     const dais = new THREE.Mesh(
       new THREE.BoxGeometry(3.8, 0.9, 1.6),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x78350f, emissiveIntensity: 0.25 })
@@ -735,6 +760,7 @@
     beamLine.visible = false;
     scene.add(beamLine);
 
+    // Create 100 Seat Pods (default APE positions)
     const podGeom = new THREE.CylinderGeometry(0.32, 0.38, 0.56, 18);
     let mIdx = 0;
     ROWS.forEach((row) => {
@@ -744,18 +770,78 @@
         const angle = Math.PI + (i / (row.count - 1)) * Math.PI;
         const x = row.radius * Math.cos(angle);
         const z = row.radius * Math.sin(angle);
+        m.apePos.set(x, row.y, z);
         m.pos.set(x, row.y + 0.28, z);
 
         const mesh = new THREE.Mesh(podGeom, new THREE.MeshStandardMaterial({
           color: new THREE.Color(m.color), roughness: 0.35, metalness: 0.2,
           emissive: new THREE.Color(m.color), emissiveIntensity: 0.15
         }));
-        mesh.position.set(x, row.y, z);
+        mesh.position.copy(m.apePos);
         mesh.userData = { member: m, index: mIdx - 1 };
         scene.add(mesh);
         seatMeshes.push(mesh);
       }
     });
+
+    function applyChamberLayout() {
+      const isIdea = assemblyMode === "idea";
+      apeRingsGroup.visible = !isIdea;
+      westminsterGroup.visible = isIdea;
+
+      if (isIdea) {
+        // Westminster ends: Chair at back (-Z), Founders standing at front (+Z)
+        dais.position.set(0, 0.55, -7.2);
+        well.position.set(0, 0.275, 6.8);
+        wellRing.position.set(0, 0.56, 6.8);
+        founderPos.set(0, 0.55, 6.8);
+
+        // Seat 24 specialists: 12 on Left Bench (-X), 12 on Right Bench (+X)
+        seatMeshes.forEach((mesh, idx) => {
+          if (idx < AIE_COUNCIL.length) {
+            mesh.visible = true;
+            const isLeft = idx < 12;
+            const slot = isLeft ? idx : idx - 12;
+            const row = Math.floor(slot / 6); // 2 rows of 6 per bench
+            const col = slot % 6;
+            const x = isLeft ? (-3.45 - row * 1.15) : (3.45 + row * 1.15);
+            const z = -4.2 + col * 1.7;
+            const y = 0.72 + row * 0.28;
+
+            mesh.position.set(x, y, z);
+            mesh.userData.member.pos.set(x, y + 0.28, z);
+
+            const c = new THREE.Color(AIE_COUNCIL[idx].color);
+            mesh.material.color.copy(c);
+            mesh.material.emissive.copy(c);
+          } else {
+            mesh.visible = false;
+          }
+          mesh.material.emissiveIntensity = 0.15;
+          mesh.scale.set(1, 1, 1);
+        });
+      } else {
+        // Semicircular APE layout
+        dais.position.set(0, 0.45, 3.8);
+        well.position.set(0, 0.275, 0.4);
+        wellRing.position.set(0, 0.56, 0.4);
+        founderPos.set(0, 0.55, 0.4);
+
+        seatMeshes.forEach((mesh) => {
+          mesh.visible = true;
+          const m = mesh.userData.member;
+          mesh.position.copy(m.apePos);
+          m.pos.set(m.apePos.x, m.apePos.y + 0.28, m.apePos.z);
+
+          const c = new THREE.Color(m.color);
+          mesh.material.color.copy(c);
+          mesh.material.emissive.copy(c);
+          mesh.material.emissiveIntensity = 0.15;
+          mesh.scale.set(1, 1, 1);
+        });
+      }
+      flyCameraToOverview();
+    }
 
     let activeMesh = null;
     function selectSeat(mesh) {
@@ -772,23 +858,29 @@
       const inspector = document.getElementById("seatInspector");
       if (assemblyMode === "idea" && idx < AIE_COUNCIL.length) {
         const sp = AIE_COUNCIL[idx];
-        inspector.innerHTML = `<strong>[${sp.code}] ${sp.name}</strong><br>AIE Council Specialist (1 of 24)`;
+        const side = idx < 12 ? "Left Bench" : "Right Bench";
+        inspector.innerHTML = `<strong>[${sp.code}] ${sp.name}</strong><br>AIE Westminster • ${side}`;
       } else {
         inspector.innerHTML = `<strong>${m.id}</strong> — ${m.blocName}<br>${m.role}`;
       }
 
       beamGeom.setFromPoints([m.pos, founderPos]);
       beamLine.visible = true;
-      const radialDir = new THREE.Vector3(m.pos.x, 0, m.pos.z).normalize();
-      desiredCamPos.copy(m.pos).addScaledVector(radialDir, 5.2);
-      desiredCamPos.y += 2.6;
+      const offsetDir = new THREE.Vector3(m.pos.x, 0, m.pos.z - founderPos.z).normalize();
+      desiredCamPos.copy(m.pos).addScaledVector(offsetDir, 4.8);
+      desiredCamPos.y += 2.5;
       desiredTarget.copy(m.pos).lerp(founderPos, 0.35);
       flyActive = true;
     }
 
     function flyCameraToOverview() {
-      desiredCamPos.copy(DEFAULT_CAM_POS);
-      desiredTarget.copy(DEFAULT_TARGET);
+      if (assemblyMode === "idea") {
+        desiredCamPos.copy(AIE_CAM_POS);
+        desiredTarget.copy(AIE_TARGET);
+      } else {
+        desiredCamPos.copy(APE_CAM_POS);
+        desiredTarget.copy(APE_TARGET);
+      }
       flyActive = true;
     }
 
@@ -914,7 +1006,7 @@
       if (assemblyMode === "idea") {
         const region = getSelectedRegion();
         const list = AIE_COUNCIL.map(c => `${c.code}: ${c.name}`).join(", ");
-        return `You are Chief Chairperson Yuvasankar Rajan P V heading the Assembly of Idea Evaluation (AIE)—an elite council of exactly 24 domain specialists (1 senior representative per field): ${list}.
+        return `You are Chief Chairperson Yuvasankar Rajan P V heading the Assembly of Idea Evaluation (AIE)—a Westminster-style council of 24 senior domain specialists (12 Left Bench vs. 12 Right Bench, 1 representative per field): ${list}.
 Evaluate whether the founder's raw idea is genuinely suitable for the target region: "${region}".
 - If "${region}" is Global, apply standard international benchmarks.
 - If "${region}" is a specific country, state, or local city, calibrate EVERY specialist's critique, pricing, regulations, infrastructure, and cultural fit strictly to "${region}".
@@ -939,29 +1031,10 @@ Respond concisely with:
       latestQuestionsText = "";
       debateRound = 0;
 
-      const isIdea = assemblyMode === "idea";
-      seatMeshes.forEach((mesh, idx) => {
-        if (isIdea) {
-          mesh.visible = idx < AIE_COUNCIL.length;
-          if (idx < AIE_COUNCIL.length) {
-            const c = new THREE.Color(AIE_COUNCIL[idx].color);
-            mesh.material.color.copy(c);
-            mesh.material.emissive.copy(c);
-          }
-        } else {
-          mesh.visible = true;
-          const c = new THREE.Color(mesh.userData.member.color);
-          mesh.material.color.copy(c);
-          mesh.material.emissive.copy(c);
-        }
-        mesh.material.emissiveIntensity = 0.15;
-        mesh.scale.set(1, 1, 1);
-      });
-
+      applyChamberLayout();
       beamLine.visible = false;
       activeMesh = null;
-      flyCameraToOverview();
-      setTally(0, 0, isIdea ? 24 : 100);
+      setTally(0, 0, assemblyMode === "idea" ? 24 : 100);
       pitchInput.value = "";
       submitBtn.disabled = false;
       voteBtn.disabled = true;
@@ -971,11 +1044,14 @@ Respond concisely with:
     modeToggleBtn.addEventListener("click", () => {
       assemblyMode = assemblyMode === "pitch" ? "idea" : "pitch";
       const isIdea = assemblyMode === "idea";
-      modeToggleBtn.textContent = isIdea ? "Mode: AIE (24 Specialists)" : "Mode: APE (100 MPEs)";
+      modeToggleBtn.textContent = isIdea ? "Mode: AIE (Westminster 24)" : "Mode: APE (100 MPEs)";
       modeToggleBtn.style.color = isIdea ? "#38bdf8" : "#a3e635";
       document.getElementById("headerTitle").innerHTML = isIdea
-        ? `<span>AIE</span> — Assembly of Idea Evaluation`
+        ? `<span>AIE</span> — Westminster Idea Council`
         : `<span>APE</span> — Assembly of Pitch Evaluation`;
+      document.getElementById("overlayHint").textContent = isIdea
+        ? "Westminster AIE • 12 vs. 12 Benches • Chair at back • Founders at front"
+        : "APE Hemicycle • Drag to orbit • Scroll to zoom • Click any seat";
       locationWrap.style.display = isIdea ? "block" : "none";
       document.getElementById("inputLabel").textContent = isIdea ? "Raw Idea Summary" : "Pitch Summary or Answer";
       pitchInput.placeholder = isIdea
@@ -988,7 +1064,7 @@ Respond concisely with:
       renderLegend();
       resetChamberVisuals();
       logBox.textContent = isIdea
-        ? `AIE Council seated (24 Domain Specialists, 1 per field). Selected region: ${getSelectedRegion()}.`
+        ? `AIE Westminster Council seated (12 Left vs. 12 Right). Selected region: ${getSelectedRegion()}.`
         : `APE Parliament seated (100 MPEs across 9 blocs). Submit a pitch deck or summary to begin.`;
     });
 
@@ -1033,7 +1109,7 @@ Respond concisely with:
           reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response returned.";
         } else if (assemblyMode === "idea") {
           const score = Math.floor(62 + Math.random() * 24);
-          reply = `[DEMO MODE — AIE Regional Suitability for ${region}]\n` +
+          reply = `[DEMO MODE — AIE Westminster Evaluation for ${region}]\n` +
             `SCORE: ${score}/100\n` +
             `• [REG] Check local licensing, GST, and data rules applicable in ${region}.\n` +
             `• [PAY] Local pricing and payment habits in ${region} should drive your entry tier.\n` +
@@ -1070,7 +1146,7 @@ Respond concisely with:
         : `Round ${debateRound} Questions Ready`;
 
       appendLog(
-        assemblyMode === "idea" ? `AIE Council Verdict (${region})` : `Round ${debateRound} — APE Questions`,
+        assemblyMode === "idea" ? `AIE Westminster Verdict (${region})` : `Round ${debateRound} — APE Questions`,
         reply
       );
 
@@ -1163,7 +1239,7 @@ Respond concisely with:
         `AIE / APE Session Transcript\n` +
         `Startup: ${currentProfile?.startupName || "N/A"}\n` +
         `Founder: ${currentProfile?.founderName || "N/A"} (${currentProfile?.founderEmail || "N/A"})\n` +
-        `Mode: ${assemblyMode === "idea" ? "AIE Idea Check (" + getSelectedRegion() + ")" : "APE Pitch Evaluation"}\n` +
+        `Mode: ${assemblyMode === "idea" ? "AIE Westminster Idea Check (" + getSelectedRegion() + ")" : "APE Pitch Evaluation"}\n` +
         `Date: ${dateStr}\n` +
         `============================================================\n\n`;
       const blob = new Blob([header + logBox.textContent], { type: "text/plain;charset=utf-8" });
