@@ -1,76 +1,165 @@
-import json
 import os
-from pathlib import Path
-from dotenv import load_dotenv
-from google import genai
+import json
+import datetime
+import urllib.request
+import urllib.error
 
-load_dotenv()
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-MODEL = "gemini-3.5-flash-lite"
+MODEL_NAME = "gemini-3.5-flash-lite"
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "members_100.json"
-REGISTRY = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-SPEAKER = REGISTRY["chief_speaker"]
-BLOCS = REGISTRY["blocs"]
+AIE_COUNCIL = [
+    ("AIE-01", "Dr. Arvind Krishnan", "Macroeconomics & Currency"),
+    ("AIE-02", "CA Meenakshi Sundaram", "Unit Economics & Pricing"),
+    ("AIE-03", "Adv. Raghavendra Rao", "Regulatory, Tax & Compliance"),
+    ("AIE-04", "Er. Karthik Subramanian", "Urban/Rural Infrastructure"),
+    ("AIE-05", "Dr. Ananya Sharma", "Culture, Language & Behavior"),
+    ("AIE-06", "Prof. Vivek Deshmukh", "Demographics & Income"),
+    ("AIE-07", "Shreya Nair", "Go-To-Market & Distribution"),
+    ("AIE-08", "Vikramaditya Joshi", "Competition & Incumbents"),
+    ("AIE-09", "Suresh Babu Reddy", "Supply Chain & Logistics"),
+    ("AIE-10", "Dr. Rajeshwari Iyer", "Hardware & Manufacturing"),
+    ("AIE-11", "Nikhil Verma", "AI, Data & Automation"),
+    ("AIE-12", "Priyanka Kulkarni", "Software, Cloud & Mobile"),
+    ("AIE-13", "Siddharth Menon", "Cybersecurity & Privacy"),
+    ("AIE-14", "Deepak Agarwal", "Payments & FinTech"),
+    ("AIE-15", "Kavitha Natarajan", "Talent, Labor & Skills"),
+    ("AIE-16", "Dr. Harish Chandra", "Climate & Sustainability"),
+    ("AIE-17", "Dr. Nandini Chatterjee", "Healthcare & Safety"),
+    ("AIE-18", "Prof. Prakash Mishra", "Education & Adoption"),
+    ("AIE-19", "Ramesh Gowda", "Agri, Food & Cold Chain"),
+    ("AIE-20", "Lakshmi Narayanan", "Trade, Export & Policy"),
+    ("AIE-21", "Devika Patel", "Brand & Local Trust"),
+    ("AIE-22", "Adv. Manoj Tiwari", "IP & Defensibility"),
+    ("AIE-23", "Ashwin Malhotra", "Local Capital & Angels"),
+    ("AIE-24", "Dr. Gayathri Venkat", "Ethics & Social Impact"),
+]
 
-def ask_house(pitch: str) -> str:
-    bloc_summary = "\n".join(
-        f"- {b['id']} ({b['seats']} MPEs): {b['name']}" for b in BLOCS
+def get_system_prompt(mode: str, region: str, is_final_vote: bool = False) -> str:
+    if mode == "aie":
+        roster = ", ".join(f"{sid} {name} ({dept})" for sid, name, dept in AIE_COUNCIL)
+        if is_final_vote:
+            return (
+                f"You are Chief Chairperson Yuvasankar Rajan P V heading the 24-seat AIE Westminster Council ({roster}) "
+                f"evaluating suitability for '{region}'. Weigh Phase 1 and all Phase 2 answers. "
+                "Output the exact tally out of 24: VOTE: AYE=<num>, NAY=<num> (must sum strictly to 24) "
+                "plus a 2-sentence verdict."
+            )
+        return (
+            f"You are Chief Chairperson Yuvasankar Rajan P V heading the 24-seat AIE Westminster Council ({roster}). "
+            f"Evaluate strictly for target region '{region}'. Do NOT call the final vote yet. "
+            "Output exactly 3 numbered questions attributed to specific members (e.g. '1. [AIE-03 Adv. Raghavendra Rao] ...?')."
+        )
+    if is_final_vote:
+        return (
+            "You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament. "
+            "Weigh Phase 1 and all Phase 2 answers. Output the exact tally out of 100: "
+            "VOTE: AYE=<num>, NAY=<num> (must sum strictly to 100) plus a 2-sentence verdict."
+        )
+    return (
+        "You are Chief Speaker Yuvasankar Rajan P V presiding over the 100-MPE APE Parliament "
+        "across FIN, CON, TEC, REG, MKT, OPS, INV, IMP, SEC. Do NOT call the final vote yet. "
+        "Output exactly 3 numbered cross-examination questions."
     )
-    prompt = f"""
-You are {SPEAKER['name']}, {SPEAKER['title']} of APE (Assembly of Pitch Evaluation).
-All 100 MPEs (representing 1,00,000 India-first and global personas) sit together:
-{bloc_summary}
 
-Pitch submitted by founder:
-\"\"\"{pitch}\"\"\"
+def call_gemini(api_key: str, system_text: str, contents: list) -> str:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL_NAME}:generateContent?key={api_key}"
+    payload = json.dumps({
+        "system_instruction": {"parts": [{"text": system_text}]},
+        "contents": contents
+    }).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        return data["candidates"][0]["content"]["parts"][0]["text"]
 
-Issue Phase 1: Brief restatement + a numbered Notice of Questions (5 sharp cross-disciplinary questions tagged by seat ID, e.g., [FIN-04], [HW-08], [MEM-02]).
-"""
-    return client.models.generate_content(model=MODEL, contents=prompt).text
+def save_transcript(startup: str, mode: str, region: str, lines: list) -> str:
+    safe_name = "".join(c if c.isalnum() else "_" for c in startup).strip("_") or "session"
+    date_str = datetime.date.today().isoformat()
+    filename = f"{safe_name}_{mode}_{date_str}.txt"
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(f"AIE / APE Session Transcript\nStartup: {startup}\nAssembly: {mode.upper()}\n")
+        if mode == "aie":
+            f.write(f"Region: {region}\n")
+        f.write(f"Date: {date_str}\n" + "=" * 60 + "\n\n")
+        f.write("\n\n".join(lines))
+    return filename
 
-def vote_house(pitch: str, qa_transcript: str) -> dict:
-    bloc_summary = "\n".join(f"{b['id']}: exactly {b['seats']} seats ({b['name']})" for b in BLOCS)
-    prompt = f"""
-You are {SPEAKER['name']}, tallying the independent 100-seat roll-call vote of APE.
-Every MPE votes independently (split votes within blocs are expected).
-Return ONLY valid JSON:
-{{
-  "blocs": [
-    {{"id": "FIN", "aye": 9, "nay": 6, "reason": "one-line summary"}}
-  ],
-  "speaker_tiebreak": null,
-  "verdict": "FEASIBLE | CONDITIONAL | NOT FEASIBLE",
-  "top_fixes": ["fix 1", "fix 2", "fix 3"]
-}}
+def main():
+    print("=== AIE & APE Dual-Assembly Runner (Two-Phase) ===")
+    mode_input = input("Choose Assembly — [1] AIE (24-Seat Westminster) or [2] APE (100 MPEs): ").strip()
+    mode = "aie" if mode_input == "1" else "ape"
+    total_seats = 24 if mode == "aie" else 100
 
-Seat counts MUST match exactly:
-{bloc_summary}
+    startup = input("Startup Name: ").strip() or "Untitled Startup"
+    founder = input("Founder Name: ").strip() or "Founder"
+    region = "Global"
+    if mode == "aie":
+        region = input("Target Region / City (e.g., India, Tamil Nadu, Vellore, Global): ").strip() or "India (National)"
 
-If total AYE == 50 and total NAY == 50, set "speaker_tiebreak" to "AYE" or "NAY".
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        api_key = input("Gemini API Key (leave blank for Demo Mode): ").strip()
 
-Pitch: {pitch}
-Q&A Transcript: {qa_transcript}
-"""
-    resp = client.models.generate_content(model=MODEL, contents=prompt).text
-    cleaned = resp.strip().removeprefix("```json").removesuffix("```").strip()
-    return json.loads(cleaned)
+    history = []
+    transcript = []
+
+    # --- PHASE 1 ---
+    print(f"\n--- PHASE 1: Introduction ({mode.upper()} • {total_seats} seats) ---")
+    intro = input("Enter your pitch / idea summary: ").strip()
+    if not intro:
+        print("No input provided. Exiting.")
+        return
+
+    transcript.append(f"=== Phase 1 — Founder ({founder}) ===\n{intro}")
+    history.append({"role": "user", "parts": [{"text": f"Startup: {startup}\nRegion: {region}\nPhase 1 Intro:\n{intro}"}]})
+
+    if api_key:
+        try:
+            q_reply = call_gemini(api_key, get_system_prompt(mode, region, False), history)
+        except Exception as e:
+            print(f"[API Fallback: {e}]")
+            q_reply = (
+                f"1. [FIN] What is your 12-month burn rate and pricing model for {region}?\n"
+                f"2. [REG] What compliance or licensing applies in {region}?\n"
+                f"3. [MKT] How will you acquire your first 1,000 paying users?"
+            )
+    else:
+        q_reply = (
+            f"[DEMO MODE — {mode.upper()} Phase 1 Questions for {region}]\n"
+            f"1. [AIE-03 / REG] What licensing or GST rules apply in {region}?\n"
+            f"2. [AIE-14 / PAY] What entry price and payment method fit {region}?\n"
+            f"3. [AIE-05 / CUL] Why will users in {region} switch to this solution?"
+        )
+
+    history.append({"role": "model", "parts": [{"text": q_reply}]})
+    transcript.append(f"=== Phase 1 — Assembly Questions ===\n{q_reply}")
+    print(f"\n{q_reply}\n")
+
+    # --- PHASE 2 ---
+    print("--- PHASE 2: Answer & Arguments ---")
+    ans = input("Type your answers (or press Enter when ready): ").strip() or "(Proceeded without extra notes)"
+    history.append({"role": "user", "parts": [{"text": f"Phase 2 Answers:\n{ans}"}]})
+    transcript.append(f"=== Phase 2 — Founder Answers ===\n{ans}")
+
+    # --- SPEAKER-ONLY FINAL VOTE ---
+    proceed = input(f"\nSpeaker: Call Final Vote out of {total_seats}? (y/n): ").strip().lower()
+    if proceed == "y":
+        history.append({"role": "user", "parts": [{"text": f"SPEAKER CALLS FINAL VOTE. Output VOTE: AYE=<num>, NAY=<num> summing to {total_seats}."}]})
+        if api_key:
+            try:
+                verdict = call_gemini(api_key, get_system_prompt(mode, region, True), history)
+            except Exception as e:
+                verdict = f"[API Fallback: {e}]\nVOTE: AYE={18 if mode == 'aie' else 68}, NAY={6 if mode == 'aie' else 32}"
+        else:
+            aye = 18 if mode == "aie" else 68
+            verdict = f"[DEMO FINAL VOTE — /{total_seats}]\nVOTE: AYE={aye}, NAY={total_seats - aye}\nSpeaker Verdict: APPROVED."
+
+        transcript.append(f"=== FINAL ROLL CALL (/{total_seats}) ===\n{verdict}")
+        print(f"\n{verdict}\n")
+    else:
+        print("\nFinal vote deferred by Speaker.")
+
+    out_file = save_transcript(startup, mode, region, transcript)
+    print(f"Transcript saved to: {out_file}")
 
 if __name__ == "__main__":
-    print(f"=== APE: Assembly of Pitch Evaluation | Speaker: {SPEAKER['name']} ===")
-    pitch = input("Enter your startup/app/hardware pitch: ").strip()
-    questions = ask_house(pitch)
-    print("\n--- NOTICE OF QUESTIONS ---\n", questions)
-
-    answers = input("\nEnter your answers to the House: ").strip()
-    result = vote_house(pitch, f"Q:\n{questions}\n\nA:\n{answers}")
-
-    aye = sum(b["aye"] for b in result["blocs"])
-    nay = sum(b["nay"] for b in result["blocs"])
-    print(f"\n=== FINAL TALLY: {aye} AYE | {nay} NAY ===")
-    if result.get("speaker_tiebreak"):
-        print(f"TIE-BREAKER BY {SPEAKER['name']}: {result['speaker_tiebreak']}")
-    print(f"VERDICT: {result['verdict']}")
-    for b in result["blocs"]:
-        print(f"  [{b['id']}] AYE {b['aye']} / NAY {b['nay']} — {b['reason']}")
-    print("\nTop Fixes:", "; ".join(result["top_fixes"]))
+    main()
