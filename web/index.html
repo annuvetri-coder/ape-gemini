@@ -132,7 +132,6 @@
     .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .header-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 
-    /* Startup ID pill pushed next to Mode button */
     .startup-pill {
       font-size: 0.72rem;
       padding: 4px 10px;
@@ -192,7 +191,6 @@
       background: radial-gradient(circle at 50% 45%, #172554 0%, #070b14 80%);
     }
 
-    /* Floating Vote Tally inside the 3D chamber */
     .hud-tally {
       position: absolute;
       top: 10px;
@@ -326,7 +324,6 @@
       gap: 8px;
     }
 
-    /* Single active question card (sliding wizard) */
     .q-progress {
       display: flex;
       align-items: center;
@@ -507,6 +504,7 @@
         <button class="btn-voice" id="modeToggleBtn" style="color:#38bdf8;border-color:#0284c7;">Mode: AIE (24)</button>
       </div>
       <div class="header-right">
+        <button class="btn-voice" id="micLangBtn" style="color:#a3e635;">Mic: en-IN</button>
         <button class="btn-voice" id="voiceToggleBtn">Voice: ON</button>
         <button class="btn-voice" id="logoutBtn" style="color:#cbd5e1;">Switch Founder</button>
         <div class="status-pill" id="statusPill">Phase 1 • Intro</div>
@@ -539,7 +537,7 @@
         </div>
       </section>
 
-      <!-- RIGHT: SLIDING PHASE WIZARD (NO SCROLL CONGESTION) -->
+      <!-- RIGHT: SLIDING PHASE WIZARD -->
       <aside class="side-card">
         <div class="phase-bar">
           <div class="phase-step active" id="stepP1">1. Intro</div>
@@ -1133,54 +1131,84 @@
       next();
     }
 
-    // --- MIC HELPER ---
+    // --- MIC HELPER (NO DUPLICATION + ACCENT TOGGLE) ---
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let micLang = "en-IN";
+
     function wireMicButton(btn, input, status, idleLabel) {
       if (!SpeechRecognition) {
         btn.disabled = true;
         btn.textContent = "Mic N/A";
         return;
       }
-      let rec = null, listening = false, base = "";
-      rec = new SpeechRecognition();
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.lang = "en-IN";
-      rec.onstart = () => {
-        listening = true;
-        base = input.value.trim();
-        if (base) base += " ";
-        btn.classList.add("listening");
-        btn.textContent = "⏹ Stop";
-        if (status) status.textContent = "Listening...";
-      };
-      rec.onresult = (ev) => {
-        let f = "", im = "";
-        for (let i = 0; i < ev.results.length; i++) {
-          const t = ev.results[i][0].transcript;
-          if (ev.results[i].isFinal) f += t + " ";
-          else im += t;
-        }
-        input.value = (base + f + im).trimStart();
-      };
-      rec.onerror = (e) => { if (status) status.textContent = `Mic error: ${e.error}`; };
-      rec.onend = () => {
-        listening = false;
-        btn.classList.remove("listening");
-        btn.textContent = idleLabel;
-        if (status) status.textContent = "Voice captured.";
-      };
+
+      let rec = null;
+      let listening = false;
+      let finalTranscript = "";
+
+      function initRecognition() {
+        rec = new SpeechRecognition();
+        rec.continuous = true;
+        rec.interimResults = false; // Stops partial-word duplication
+        rec.lang = micLang;
+
+        rec.onstart = () => {
+          listening = true;
+          finalTranscript = input.value.trim();
+          if (finalTranscript) finalTranscript += " ";
+          btn.classList.add("listening");
+          btn.textContent = "⏹ Stop";
+          if (status) status.textContent = `Listening (${micLang})...`;
+        };
+
+        rec.onresult = (ev) => {
+          let newChunk = "";
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) {
+              newChunk += ev.results[i][0].transcript.trim() + " ";
+            }
+          }
+          if (newChunk) {
+            finalTranscript += newChunk;
+            input.value = finalTranscript.trim();
+          }
+        };
+
+        rec.onerror = (e) => {
+          if (status) status.textContent = `Mic error: ${e.error}`;
+        };
+
+        rec.onend = () => {
+          listening = false;
+          btn.classList.remove("listening");
+          btn.textContent = idleLabel;
+          if (status) status.textContent = "Voice captured.";
+        };
+      }
+
       btn.addEventListener("click", () => {
-        if (listening) rec.stop();
-        else {
+        if (listening && rec) {
+          rec.stop();
+        } else {
           stopRollCallSweep();
           if (typeof window.speechSynthesis === "object") window.speechSynthesis.cancel();
-          try { rec.start(); } catch { rec.stop(); }
+          initRecognition();
+          try {
+            rec.start();
+          } catch {
+            rec.stop();
+          }
         }
       });
     }
+
     wireMicButton(document.getElementById("micPitchBtn"), document.getElementById("pitchInput"), document.getElementById("micPitchStatus"), "🎤 Speak");
     wireMicButton(document.getElementById("micActiveQBtn"), document.getElementById("activeQAnswer"), document.getElementById("micActiveQStatus"), "🎤 Speak Answer");
+
+    document.getElementById("micLangBtn").addEventListener("click", (e) => {
+      micLang = micLang === "en-IN" ? "en-US" : "en-IN";
+      e.target.textContent = `Mic: ${micLang}`;
+    });
 
     // --- SLIDE MANAGEMENT ---
     const slidePhase1 = document.getElementById("slidePhase1");
@@ -1303,7 +1331,7 @@
       });
     }
 
-    // --- BACKEND PROXY CALL (NO API KEY IN BROWSER) ---
+    // --- BACKEND PROXY CALL ---
     async function callEvaluateProxy(isFinalVote = false, isCrossExam = false) {
       const res = await fetch("/api/evaluate", {
         method: "POST",
